@@ -1,3 +1,57 @@
 # How forecasts are scored and reported
 
-_Not started — written in Phase 2. See `PLAN.md`._
+_Phase 2 (D-012). Code: `soren/models/`, `soren/evaluation/`, `soren/reports/evaluation.py`._
+
+## The three models (v0.1.0)
+
+| Model | What it does | Abstains when |
+|---|---|---|
+| `league-frequency` | Same probabilities for every match: home/draw/away rates of the last 3 years. The baseline every other model must beat. | no training matches |
+| `elo` | Soren's own Elo ratings rebuilt from results (K=20, home advantage 60, goal-difference multiplier, 20% regression to 1500 between seasons, promoted teams start at the mean of the 3 lowest ratings). Rating gap → home/draw/away through an ordered-logit fitted on training matches only. | fewer than 200 matches to fit the rating→probability map |
+| `dixon-coles` | Goal model from penaltyblog (MIT) on the last 3 years with time-decay weights (ξ = 0.0018/day, measured from the training cutoff). Also gives expected goals, over/under 2.5, both teams to score and the most likely scores. | fewer than 200 training matches, or a team with fewer than 6 matches in the window (e.g. a newly promoted club) |
+
+Parameters are fixed by hand in v0.1.0 and were **not** tuned on the held-out seasons.
+Each model's id includes a hash of its parameters (e.g. `elo@0.1.0+b3d559e6`), so any
+change creates a new model version and old forecasts stay attributed to the old one.
+The LLM never produces or changes these probabilities.
+
+## Walk-forward backtest (no look-ahead)
+
+1. Held-out seasons default to 2014-15 → current; earlier seasons are training only.
+2. Time is cut into weekly blocks, Tuesday 00:00 UTC to the next Tuesday.
+3. For each block the cutoff is one second before it starts. Every model is refitted from
+   scratch on matches whose result was known by then (kickoff + 3 hours; or the next day
+   if the kickoff time is unknown).
+4. Every finished match kicking off inside the block is forecast. Nothing is updated
+   inside a block.
+5. `result_unavailable`, postponed and scheduled fixtures are never used as results.
+
+Tests prove: changing future results does not change any earlier forecast, every
+cutoff is before kickoff, reruns give identical numbers, and every forecast is a valid
+probability distribution. The ledger independently rejects a backtest forecast whose
+cutoff is not before kickoff.
+
+## Scores (lower is better)
+
+- **RPS** (ranked probability score, 0–1): main score; it knows a draw is "between" a
+  home and an away win.
+- **Brier** (0–2) and **log loss** (nats).
+- **Calibration**: reliability table (forecast bins vs observed frequency) and ECE.
+- **Goal markets**: Brier score for over 2.5 goals and both teams to score.
+- **Better than the baseline?** Mean per-match RPS difference against
+  `league-frequency` with a 95% paired bootstrap interval (fixed seed). "Better" only
+  if the whole interval is below 0.
+
+Models are compared on the **common set** (matches every model forecast), so a model
+cannot look better by abstaining on hard matches. Coverage and abstention reasons are
+reported for each model. The run fails if the common set has fewer than 300 matches.
+
+## Running it
+
+- GitHub → Actions → **backtest** → Run workflow. The report prints in the log and is
+  attached as the `evaluation-report` artifact. With "store" ticked, every backtest
+  forecast is saved in the ledger as `kind = 'backtest'` (rerunning adds nothing new).
+- Locally: `soren backtest run --competition en.1 [--from 2014-15] [--to 2025-26] [--store]`.
+
+The latest report is `reports/evaluation_en.1.md`; its numbers are only valid with the
+generation date printed at its top.

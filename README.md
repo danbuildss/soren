@@ -21,6 +21,7 @@ Soren is a research system — not a tipster, bookmaker or wagering platform.
 | `soren ingest history [--dry-run]` | ingest OpenFootball seasons (idempotent) |
 | `soren report coverage` | regenerate the dataset coverage report from the database |
 | `soren providers check` | verify access to every data provider |
+| `soren backtest run` | walk-forward backtest of all models → `reports/evaluation_en.1.md` |
 | `soren status` | recent job runs |
 
 Python 3.12 · Pydantic · HTTPX · psycopg · Supabase Postgres · penaltyblog (Phase 2) ·
