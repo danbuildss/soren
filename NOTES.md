@@ -5,6 +5,25 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-12 — Session 1, part 6: first real live forecasts
+
+**Done**
+- PR #4 (Phase 3) merged. Dan ran `sync-current` by hand; run 48991025298 succeeded.
+- FPL sync: 380 fixtures (3 updated). Cross-check: 50 of 50 agree.
+- **First live forecasts: 33 stored (11 matches × 3 models), 0 abstentions.** They cover
+  Man City v Chelsea (12 Dec 17:30 UK) through the 19 Dec 15:00 matches.
+- Nothing has been resolved yet. The first live forecast to be scored is Man City v
+  Chelsea, by the 22:47 UTC run tonight or the 07:17 run tomorrow, depending on when FPL
+  marks the match finished.
+
+**Checked**
+- Elo gives Man City v Chelsea and Man City v Hull City the same rounded chances
+  (62/22/16). It is not a bug: Elo currently rates Chelsea and Hull about the same. On
+  the local copy they are 1523 v 1505, which gives 67% v 69% for a City win. Dixon-Coles
+  separates the two matches (61% v 50%), because it also uses goals.
+- This afternoon's 15:00 matches had already kicked off before the first run, so they
+  have no live forecast and will not be scored.
+
 ## 2026-12-12 — Session 1, part 5: Phase 3 — live forecasts and scoring
 
 **Done** (D-014 approved by Dan: "approve Phase 3")

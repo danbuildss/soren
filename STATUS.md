@@ -1,12 +1,13 @@
 # Status
 
-_Last updated: 2026-12-12 15:18 UTC_
+_Last updated: 2026-12-12 15:30 UTC_
 
-**Now:** Phase 3 (live forecasts and automatic scoring) is built and tested, and its pull
-request is open. After the merge, the twice-daily `sync-current` run will download
-results, score finished matches and store forecasts for the next 7 days.
+**Now:** Soren is live. The first 33 live forecasts (11 matches × 3 models) are stored
+in the ledger from run 48991025298. From now on, `sync-current` runs twice daily (07:17
+and 22:47 UTC): it downloads results, scores finished matches, forecasts the next 7 days
+and writes `reports/live_en.1.md`.
 
-## Phase 3 — Live data & live forecasts: built, awaiting first real run
+## Phase 3 — Live data & live forecasts: running; exit check Matchday 16 (from 19 Dec)
 - Live forecasts are stored before kickoff, with revisions only on new inputs.
 - Stale data leads to abstention. Postponements are handled.
 - Resolutions and scores are append-only, and corrections supersede.

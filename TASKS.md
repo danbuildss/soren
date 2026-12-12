@@ -47,7 +47,7 @@
 - [x] Abstention rules (download > 36 h old, played match without result > 6 h)
 - [x] Live forecasts stored before kickoff, twice daily, revision only on new inputs
 - [x] Live report `reports/live_en.1.md` (upcoming + scorecard)
-- [ ] **(Dan)** Run `sync-current` once after merge; check the first live forecasts
+- [x] **(Dan)** Run `sync-current` once after merge; first 33 live forecasts stored
 - [ ] Exit check: Matchday 16 (from 19 Dec) forecast before kickoff and scored after
 - [ ] Standings, injuries, lineups
 
