@@ -166,6 +166,9 @@ def test_providers_check_treats_missing_optional_source_as_skipped(monkeypatch, 
     monkeypatch.setattr(of, "fetch_season", lambda *a: type("R", (), {
         "url": "u", "body": b"{}", "json": lambda self: {"matches": []}})())
     monkeypatch.setattr(api_football, "make_client", lambda *a, **k: None)
+    from soren.providers import fpl as _fpl
+    monkeypatch.setattr(_fpl, "make_client", lambda *a, **k: None)
+    monkeypatch.setattr(_fpl, "check", lambda c: {"teams": 20})
     monkeypatch.setattr(api_football, "check_status", lambda c: {"plan": "Free"})
     monkeypatch.setattr(api_football, "check_season_access", lambda *a: {"season_access": True})
     try:
@@ -211,7 +214,7 @@ def test_season_access_refused_by_plan_is_reported_not_raised():
     assert out["season_access"] is False and "Free plans" in out["season_access_error"]
 
 
-def test_providers_check_fails_when_plan_cannot_read_current_season(monkeypatch, capsys):
+def test_providers_check_reports_unused_season_without_failing(monkeypatch, capsys):
     from soren import cli
     from soren.config import get_settings
     from soren.providers import api_football
@@ -223,10 +226,46 @@ def test_providers_check_fails_when_plan_cannot_read_current_season(monkeypatch,
     monkeypatch.setattr(of, "fetch_season", lambda *a: type("R", (), {
         "url": "u", "body": b"{}", "json": lambda self: {"matches": []}})())
     monkeypatch.setattr(api_football, "make_client", lambda *a, **k: None)
+    from soren.providers import fpl as _fpl
+    monkeypatch.setattr(_fpl, "make_client", lambda *a, **k: None)
+    monkeypatch.setattr(_fpl, "check", lambda c: {"teams": 20})
     monkeypatch.setattr(api_football, "check_status", lambda c: {"plan": "Free"})
     monkeypatch.setattr(api_football, "check_season_access",
                         lambda *a: {"season_access": False, "season_access_error": "plan"})
     try:
-        assert cli.main(["providers", "check"]) == 1
+        assert cli.main(["providers", "check"]) == 0
     finally:
         get_settings.cache_clear()
+    import json as _json
+    out = _json.loads(capsys.readouterr().out)
+    assert out["api_football_season"]["ok"] is None and "D-010" in out["api_football_season"]["note"]
+
+
+def test_fpl_check_summarises_season():
+    from soren.providers import fpl
+
+    boot = {"teams": [{"id": 1, "name": "Arsenal"}, {"id": 2, "name": "Chelsea"}],
+            "events": [{"deadline_time": "2026-08-21T17:30:00Z"}]}
+    fixtures = [
+        {"event": 1, "finished": True, "team_h": 1, "team_a": 2, "team_h_score": 2,
+         "team_a_score": 1, "kickoff_time": "2026-08-22T14:00:00Z"},
+        {"event": 16, "finished": False, "team_h": 2, "team_a": 1, "team_h_score": None,
+         "team_a_score": None, "kickoff_time": "2026-12-19T15:00:00Z"},
+        {"event": None, "finished": False, "team_h": 1, "team_a": 2, "kickoff_time": None},
+    ]
+    c = mock_client({"/bootstrap-static/": boot, "/fixtures/": fixtures}, provider="fpl")
+    c.base_url = fpl.BASE_URL
+    out = fpl.check(c)
+    assert out["teams"] == 2 and out["fixtures"] == 3 and out["finished_with_score"] == 1
+    assert out["last_finished_gameweek"] == 1 and out["without_kickoff_time"] == 1
+    assert out["next_kickoff"] == "2026-12-19T15:00:00Z"
+
+
+def test_fpl_unexpected_shape_is_parse_error():
+    from soren.providers import fpl
+
+    c = mock_client({"/bootstrap-static/": {"oops": 1}, "/fixtures/": []}, provider="fpl")
+    c.base_url = fpl.BASE_URL
+    with pytest.raises(ProviderError) as e:
+        fpl.check(c)
+    assert e.value.kind == "parse"

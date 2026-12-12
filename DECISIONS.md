@@ -25,17 +25,10 @@ without them would be stale by ~3 months. Recommendation: live forecasts require
 API-Football results through the last completed matchday; until then Soren abstains.
 
 ## D-004 — API-Football plan
-Status: Proposed — **evidence in (2026-12-12)**
-`providers-check` result: the key works (Free plan, active, 100 requests/day), but
-API-Football refused this season: *"Free plans do not have access to this season, try
-from 2022 to 2024."* So the Free plan cannot give Soren current fixtures or results.
-Options:
-- **A. Upgrade to a paid plan before Phase 3** (the brief's research says Pro is
-  $16/month with 7,500 requests/day; re-check the price on API-Football's own pricing page
-  on the day). Within the $30/month cap.
-- B. Find another live-data provider (researched under D-009-style rules).
-Recommendation: A, but not yet — Phase 2 (models + backtest) runs on historical data and
-does not need it. Decide before Phase 3. No purchase without Dan's go-ahead.
+Status: **Decided by Dan (2026-12-12): no paid plan.** See D-010.
+Evidence: the Free key works (100 requests/day) but refuses the current season
+("Free plans do not have access to this season, try from 2022 to 2024."). API-Football
+therefore cannot supply live data. It stays configured but unused for the current season.
 
 ## D-005 — Database layout and access
 Status: Proposed
@@ -80,3 +73,17 @@ checked by a second source before Soren scores itself. Proposal: in Phase 3, Cla
 researches 2–3 alternatives (official or established data providers only; licence,
 reliability and price checked and written up) and Dan picks one. Until then, results are
 single-source and labelled so. Social media is never used for results.
+
+## D-010 — No paid services during testing
+Status: **Decided by Dan (2026-12-12, in chat):** "I don't want us to pay for anything."
+Every data source, model and tool must be free while Soren is being tested. Do not
+propose paid plans; look for free, reliable alternatives first and say plainly when none
+exists. (The $30/month cap in the brief does not apply until this is revisited.)
+
+## D-011 — Current-season data from the official FPL feed
+Status: Proposed
+Fantasy Premier League's public feed (official Premier League game backend): free, no key,
+no sign-up; all current-season fixtures, UTC kickoff times and final scores. Caveats: not a
+formally documented API (validated defensively), terms to re-check before any commercial
+use. Plan: verify with `providers-check`, then build the current-season importer on it.
+Research models (D-007) must also be free under D-010.

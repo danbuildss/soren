@@ -131,6 +131,10 @@ def cmd_providers_check(args) -> int:
         return {"url": resp.url, "bytes": len(resp.body), "matches": len(resp.json()["matches"])}
 
     attempt("openfootball", openfootball_check)
+
+    from soren.providers import fpl
+
+    attempt("fpl", lambda: fpl.check(fpl.make_client(Budget(fpl.PROVIDER, 2), max_attempts=1)))
     if settings.api_football_key:
         af = api_football.make_client(settings.api_football_key,
                                       Budget(api_football.PROVIDER, 3), max_attempts=1)
@@ -141,7 +145,10 @@ def cmd_providers_check(args) -> int:
                 datetime.now(UTC).date().isoformat()))
             season = results["api_football_season"]
             if season.get("ok") and season.get("season_access") is False:
-                season["ok"] = False  # the plan cannot read the season Soren needs
+                # Free plan cannot read the current season. Not a failure: by D-010/D-011
+                # current-season data comes from the free FPL feed, not API-Football.
+                season["ok"] = None
+                season["note"] = "free plan cannot read current season; not used (D-010)"
     else:
         results["api_football"] = {"ok": False, "error": "API_FOOTBALL_KEY not set"}
     if settings.football_data_org_token:

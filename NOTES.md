@@ -43,7 +43,12 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
   have access to this season, try from 2022 to 2024." → D-004 updated with the evidence.
 - Bug of mine: that refusal still showed green. Fixed: a refused season now fails the check.
 
-**Next:** Dan to decide on D-004 (paid plan before Phase 3) and approve Phase 2.
+- Dan decided: **no paid services during testing** (D-010) → no API-Football upgrade.
+- Proposed instead: the official Fantasy Premier League public feed for current-season
+  fixtures/results (free, no key, no sign-up) — D-011. Added to `providers-check` so it
+  is verified from GitHub (the build sandbox cannot reach it).
+
+**Next:** Dan runs `providers-check`; if FPL answers, build the current-season importer.
 
 ---
 
