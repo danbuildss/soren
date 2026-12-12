@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | OpenFootball (`football.json`) | Historical results (training) | Public raw files, no key | CC0 1.0 | ✅ 2026-12-12 — 17 EPL seasons downloaded |
 | API-Football (API-Sports v3) | ~~Live data~~ — not used (D-010) | Key in `x-apisports-key` header | Commercial plans | ✅ key works 2026-12-12, but Free plan refuses the current season |
-| football-data.co.uk CSVs | **Candidate second results source (D-009)** | Public CSV, no key | Check site terms (research use) | ⏳ probe in `providers-check` |
+| football-data.co.uk CSVs | **Second results source — confirms scores (D-009)** | Public CSV, no key | Check site terms before commercial use (research use) | ✅ 2026-12-12 — 140 results, latest 6 Dec, 20 teams |
 | Football-Data.org v4 | Independent check of fixtures and scores | Token in `X-Auth-Token` header | Free tier (10 req/min per its site) | ⏸ Paused — browser safety warning at sign-up (D-009) |
 | Fantasy Premier League feed | **Current-season fixtures and results (D-011)** | Public, no key | Undocumented; re-check terms before commercial use | ✅ 2026-12-12 — 380 fixtures, 140 finished with scores |
 | Polymarket (Gamma/CLOB) | Optional market comparison, read-only | Public | — | Phase 7 |
@@ -36,7 +36,7 @@
 - Synced by the `sync-current` workflow twice a day.
 
 
-## Second free results source — options for D-009 (researched 2026-12-12)
+## Second free results source — options for D-009 (researched 2026-12-12; Dan chose football-data.co.uk)
 
 The job is to **confirm** final scores that FPL already gave us. Speed doesn't matter;
 honesty and reliability do. A score confirmed by two independent sources is labelled
@@ -64,3 +64,15 @@ Sources consulted (third-party descriptions; treat as leads, not facts):
 [Apify football-data-uk scraper notes](https://apify.com/crawlergang/football-data-uk-scraper.md),
 [API-Ninjas Premier League](https://api-ninjas.com/api/premier-league),
 [OpenLigaDB listing](https://freeapihub.com/apis/openligadb-api).
+
+## football-data.co.uk (chosen, D-009)
+- URL pattern: `https://www.football-data.co.uk/mmz4281/<yyYY>/E0.csv`, for example
+  `2627` for 2026-27. It redirects to the bare domain, over HTTPS.
+- Lists played matches only, updated about weekly. Soren downloads it in every
+  `sync-current` run (2 requests a day; budget 20 a day).
+- Stored: Date, Time, teams, full-time and half-time goals. Betting-odds columns are
+  never stored.
+- Rows become `fixture_observations` only. Fixtures, kickoffs and scores always come from
+  FPL.
+- Team names are mapped by exact name (`football_data_uk` aliases). They were observed
+  for the 20 current clubs; names from older seasons are not mapped yet.

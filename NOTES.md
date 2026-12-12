@@ -5,6 +5,34 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-12 — Session 1, part 8: second results source (D-009)
+
+**Done** (Dan: "approve football-data.co.uk")
+- `providers-check` run 48993151589 probed football-data.co.uk:
+  - 140 results for 2026-27, the same count as FPL;
+  - latest result 6 Dec;
+  - 20 teams;
+  - HTTPS works, no key needed.
+- Added `football_data_uk` aliases for the 20 clubs, using the names observed in that run
+  (none were guessed).
+- `soren ingest confirm` downloads the season CSV and stores it as a snapshot, keeping
+  only the result columns (no odds). Each row becomes a fixture observation. It never
+  changes a fixture row, and a result for an unknown fixture is flagged, not created.
+- Runs in `sync-current` between the FPL download and scoring.
+- New health check, "sources agree": fails if any two sources give different final scores
+  this season. The primary (FPL) score is never overwritten.
+- The live report now counts "confirmed by two independent sources" from the latest
+  observations. A confirmation that arrives days after the match is therefore counted,
+  while resolutions stay unchanged.
+
+**Verified:** 138 tests pass, 5 of them new. They cover: observations only, with fixtures
+untouched; no odds stored; idempotent; a disagreement fails health and doesn't change the
+score; unknown fixture flagged; unknown team refused; a late confirmation shows in the
+report; half-time sanity checks.
+
+**Next:** Dan merges and runs `backup` once. Optional later: map the names used in older
+football-data.co.uk seasons, to confirm all 17 historical seasons from two sources.
+
 ## 2026-12-12 — Session 1, part 7: backend hardening (D-015)
 
 **Asked:** Dan wants a full rundown of where Soren is, confirmation that the jobs run

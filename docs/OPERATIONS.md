@@ -9,7 +9,7 @@ scheduled job a few minutes late.
 
 | Workflow | When | What it does |
 |---|---|---|
-| `sync-current` | Daily 07:17 and 22:47 | Downloads this season (FPL) → scores finished matches → forecasts the next 7 days → writes the reports → **health check** |
+| `sync-current` | Daily 07:17 and 22:47 | Downloads this season (FPL) → confirms results (football-data.co.uk) → scores finished matches → forecasts the next 7 days → writes the reports → **health check** |
 | `ingest-history` | Mondays 05:41 | Re-checks past seasons (OpenFootball) |
 | `backup` | Sundays 03:23 | Saves every table; keeps the copy for 90 days; runs the health check |
 | `ci` | Every code change | Lint + all tests |
@@ -23,7 +23,8 @@ The run turns red when any of these is true:
 - a daily job (download, scoring, forecasting) has not succeeded for 36 hours, or its last
   run failed;
 - a match in the next 48 hours is missing a forecast from any model;
-- a finished match with forecasts has gone more than 12 hours without being scored.
+- a finished match with forecasts has gone more than 12 hours without being scored;
+- two sources give different final scores for the same match this season.
 
 Abstentions are listed but don't turn the run red, because a model may rightly abstain.
 

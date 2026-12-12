@@ -7,6 +7,8 @@ from zoneinfo import ZoneInfo
 
 FAMILY_LABEL = {"league-frequency": "Baseline", "elo": "Elo", "dixon-coles": "Dixon-Coles"}
 ORDER = ["league-frequency", "elo", "dixon-coles"]
+SOURCES = {"fpl": "FPL", "football_data_uk": "football-data.co.uk",
+           "openfootball": "OpenFootball"}
 
 
 def _pct(x) -> str:
@@ -39,12 +41,23 @@ def gather(conn, competition: str, now: datetime | None = None) -> dict:
            where f.competition_code=%s and fc.kind='live'
              and not exists (select 1 from soren.resolutions r2 where r2.supersedes_id=r.id)
            group by 1, 2""", (competition,)).fetchall()
+    # Agreement is read from every provider's latest observation now, so a second source
+    # that arrives days after the match still counts (resolutions themselves are fixed).
     sources = conn.execute(
-        """select jsonb_array_length(r.verified_by) as k, count(*) as n
+        """with latest as (
+             select distinct on (o.fixture_id, o.provider) o.fixture_id, o.provider,
+                    o.home_goals, o.away_goals
+             from soren.fixture_observations o
+             where o.status='finished'
+             order by o.fixture_id, o.provider, o.observed_at desc, o.id desc)
+           select r.fixture_id, count(distinct l.provider) as k,
+                  array_agg(distinct l.provider order by l.provider) as providers
            from soren.resolutions r join soren.fixtures f on f.id=r.fixture_id
+           left join latest l on l.fixture_id=r.fixture_id
+                and (l.home_goals, l.away_goals) = (r.home_goals, r.away_goals)
            where f.competition_code=%s
              and not exists (select 1 from soren.resolutions r2 where r2.supersedes_id=r.id)
-           group by 1""", (competition,)).fetchall()
+           group by r.fixture_id""", (competition,)).fetchall()
     recent = conn.execute(
         """select f.id, f.kickoff_utc, th.name as home, ta.name as away, r.home_goals,
                   r.away_goals, r.outcome, r.verified_by, mv.family, fc.abstained,
@@ -123,10 +136,12 @@ def render_markdown(d: dict, competition: str, timezone: str, as_of: datetime | 
                      f"{r['brier']:.4f} | {r['log_loss']:.4f} |")
         L += ["", "Small samples swing a lot; compare with the backtest, not week to week."]
     if d["sources"]:
-        two = sum(s["n"] for s in d["sources"] if s["k"] >= 2)
-        total = sum(s["n"] for s in d["sources"])
+        two = sum(1 for s in d["sources"] if s["k"] >= 2)
+        total = len(d["sources"])
         L += ["", f"Results used for scoring: {total}, of which {two} confirmed by two "
-              f"sources and {total - two} by one source (FPL) — see D-009."]
+              f"independent sources and {total - two} so far by one source only "
+              "(the second source, football-data.co.uk, updates about weekly)."]
+    agreeing = {s["fixture_id"]: [p for p in (s["providers"] or []) if p] for s in d["sources"]}
     rec = _by_fixture(d["recent"])[:recent_limit]
     if rec:
         L += ["", "## Recent results", "",
@@ -136,7 +151,9 @@ def render_markdown(d: dict, competition: str, timezone: str, as_of: datetime | 
         for fx, by in rec:
             cells = ["—" if fam not in by else "abstained" if by[fam]["abstained"]
                      else _pct(by[fam]["p_actual"]) for fam in ORDER]
-            src = ", ".join(v["provider"] for v in fx["verified_by"]) or "—"
+            provs = sorted(agreeing.get(fx["id"], []),
+                           key=lambda p: list(SOURCES).index(p) if p in SOURCES else 99)
+            src = ", ".join(SOURCES.get(p, p) for p in provs) or "—"
             L.append(f"| {fx['kickoff_utc'].astimezone(tz):%d %b} | {fx['home']} v "
                      f"{fx['away']} | {fx['home_goals']}-{fx['away_goals']} | "
                      + " | ".join(cells) + f" | {src} |")

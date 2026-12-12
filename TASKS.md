@@ -42,7 +42,7 @@
 ## Phase 3 — Live data & live forecasts
 - [x] Current-season fixtures + results sync — **free FPL feed instead of API-Football (D-010/D-011)**; brought forward 2026-12-12
 - [x] First two-source result check (FPL vs OpenFootball, matchdays 1–5)
-- [ ] Second free source for checking scores (D-009)
+- [x] Second free source for checking scores — football-data.co.uk (D-009)
 - [x] Result resolution and scoring (postponed → left unresolved until replayed)
 - [x] Abstention rules (download > 36 h old, played match without result > 6 h)
 - [x] Live forecasts stored before kickoff, twice daily, revision only on new inputs
@@ -57,8 +57,10 @@
 - [x] Weekly backup (artifact, 90 days) + verified restore
 - [x] Supabase pausing checked: twice-daily writes keep it active (docs/OPERATIONS.md)
 - [x] D-009 options researched; football-data.co.uk probe in `providers-check`
-- [ ] **(Dan)** Run `providers-check` and `backup` once; pick the D-009 source
-- [ ] Build the chosen second source (confirmations, append-only)
+- [x] **(Dan)** Run `providers-check`; picked football-data.co.uk for D-009
+- [x] Build the second source (observations only; disagreement fails health)
+- [ ] **(Dan)** Run `backup` once
+- [ ] Optional: map older seasons' football-data.co.uk names to confirm 17 seasons of history
 
 ## Phase 4 — Research agents
 - [ ] **(Dan)** Approve LLM provider (D-007) and daily AI budget

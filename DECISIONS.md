@@ -67,12 +67,22 @@ Matchday 16 on 19 Dec 2026 (date from OpenFootball; confirm with API-Football). 
 whole loop by 13 Dec would mean skipping testing, which the brief rules out.
 
 ## D-009 — Second source for checking results
-Status: Proposed
+Status: **Decided by Dan (2026-12-12, in chat): "approve football-data.co.uk".**
 Football-Data.org was paused (browser safety warning, 2026-12-12). Results must still be
 checked by a second source before Soren scores itself. Proposal: in Phase 3, Claude
 researches 2–3 alternatives (official or established data providers only; licence,
 reliability and price checked and written up) and Dan picks one. Until then, results are
 single-source and labelled so. Social media is never used for results.
+
+Decision: football-data.co.uk season CSVs (free, no key) confirm results. Checked live on
+2026-12-12 (providers-check run 48993151589): 140 results for 2026-27, the same count as
+FPL, latest 2026-12-06, 20 teams. Its rows are stored as observations only and never
+change a fixture. A disagreement between sources fails the health check, so a person
+decides. Betting-odds columns are ignored and never stored.
+Note: forecasts are scored as soon as FPL has the result, because the second source lags
+by up to a week. Each result is labelled "one source so far" until it is confirmed.
+This differs from the original wording above, which asked for confirmation before
+scoring.
 
 ## D-010 — No paid services during testing
 Status: **Decided by Dan (2026-12-12, in chat):** "I don't want us to pay for anything."

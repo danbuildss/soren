@@ -1,5 +1,6 @@
-# Current-season fixtures and results from the free FPL feed (D-011), then (Phase 3,
-# D-014): score finished matches, store live forecasts for the next 7 days, report.
+# Current-season fixtures and results from the free FPL feed (D-011), confirmed by
+# football-data.co.uk (D-009); then (Phase 3, D-014): score finished matches, store live
+# forecasts for the next 7 days, report, health check (D-015).
 name: sync-current
 on:
   schedule:
@@ -31,6 +32,9 @@ jobs:
       - run: uv venv --allow-existing && uv pip install -e '.[models]'
       - name: Sync current season
         run: uv run soren ingest current --competition en.1 --trigger "$TRIGGER"
+      - name: Confirm results with the second source (football-data.co.uk, D-009)
+        if: ${{ !cancelled() }}
+        run: uv run soren ingest confirm --competition en.1 --trigger "$TRIGGER"
       - name: Resolve and score finished matches
         if: ${{ !cancelled() }}
         run: uv run soren resolve --competition en.1 --trigger "$TRIGGER"
