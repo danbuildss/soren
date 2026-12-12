@@ -1,0 +1,71 @@
+# Tasks
+
+`[x]` done · `[ ]` to do · **(Dan)** = founder action. Phases and exit checks: `PLAN.md`.
+
+## Phase 1 — Foundation & historical data ✅
+- [x] Architecture, methodology, brief, decisions, status docs
+- [x] Database schema: foundation, append-only forecast ledger, app role
+- [x] Canonical team identities (42 clubs, 56 spellings)
+- [x] Provider HTTP client (retries, budgets, request log, cache)
+- [x] OpenFootball import with validation and data-quality log
+- [x] Duplicate-run protection for jobs
+- [x] Coverage report generated from the database
+- [x] API-Football / Football-Data.org access checks (code)
+- [x] GitHub workflows: ci, db-migrate, providers-check, ingest-history
+- [x] 71 tests passing
+- [x] Plan, tasks, notes and document map
+
+## Phase 1b — Connect services ⏳
+- [x] **(Dan)** Create Supabase project `soren` (2026-12-12)
+- [x] **(Dan)** Create `soren_app` database login
+- [x] **(Dan)** API-Football account + key (free plan)
+- [ ] **(Dan)** Football-Data.org account + token (free plan) — **paused**: browser showed a safety warning on 2026-12-12; optional source, revisit later
+- [ ] **(Dan)** Add 4 GitHub Secrets — 3 of 4 done (`DATABASE_ADMIN_URL`, `DATABASE_URL`, `API_FOOTBALL_KEY`)
+- [x] Run `db-migrate` workflow (2026-12-12, all 3 migrations applied)
+- [x] Run `providers-check`; confirm free-plan coverage of 2026-27 (D-004) — **Free plan refused 2026; paid plan needed for live data**
+- [x] Run `ingest-history` into Supabase (2026-12-12: 17 seasons, 6,460 fixtures)
+- [ ] Add API-Football / Football-Data.org team ids to `config/teams/en.1.toml`
+- [ ] Fill in `docs/PROVIDERS.md`
+- [ ] **(Dan)** Approve D-001 … D-003, D-005, D-006, D-008, D-009 (D-010–D-013 decided)
+
+## Phase 2 — Statistical engine & backtest
+- [ ] League-frequency baseline
+- [ ] Elo ratings (own history) + draw model
+- [ ] Dixon-Coles via penaltyblog
+- [ ] Probability validation (all markets)
+- [ ] Walk-forward backtest with leakage tests
+- [ ] Scoring: Brier, log loss, RPS, calibration
+- [ ] Evaluation report (≥300 held-out matches), `docs/EVALUATION.md`
+
+## Phase 3 — Live data & live forecasts
+- [x] Current-season fixtures + results sync — **free FPL feed instead of API-Football (D-010/D-011)**; brought forward 2026-12-12
+- [x] First two-source result check (FPL vs OpenFootball, matchdays 1–5)
+- [ ] Second free source for checking scores (D-009)
+- [ ] Result resolution incl. postponed/abandoned/cancelled
+- [ ] Abstention rules (stale/incomplete data)
+- [ ] Live forecast publication before kickoff
+- [ ] Standings, injuries, lineups
+
+## Phase 4 — Research agents
+- [ ] **(Dan)** Approve LLM provider (D-007) and daily AI budget
+- [ ] Scout, Skeptic, Synthesis
+- [ ] Evidence storage with sources and timestamps
+- [ ] Spend tracking + daily cap
+- [ ] `docs/RESEARCH.md`
+
+## Phase 5 — Telegram & automation
+- [ ] **(Dan)** Create bot with BotFather; share allowed Telegram user ids
+- [ ] Commands: /today /match /report /performance /history /sources /status
+- [ ] Allowlist enforcement + tests
+- [ ] Scheduled workflows: fixtures, research, publication, results, evaluation
+- [ ] Daily briefing + resolved summaries
+- [ ] `docs/TELEGRAM.md`
+
+## Phase 6 — End-to-end & private beta
+- [ ] Full matchday dry run (Matchday 16)
+- [ ] Check timestamps, sources, access, costs
+- [ ] `docs/OPERATIONS.md` + final evaluation report
+- [ ] **(Dan)** Invite 2–3 testers
+
+## Phase 7 — Optional
+- [ ] Polymarket read-only adapter

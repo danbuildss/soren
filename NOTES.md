@@ -1,0 +1,129 @@
+# Notes — build log
+
+A running record of what we did, what we found and why, newest session first.
+Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
+
+---
+
+## 2026-12-12 — Session 1, part 2: connecting Supabase
+
+**Done**
+- Dan created the Supabase project `soren` (region eu-west-1) and the `soren_app` login.
+- GitHub Secrets added: `DATABASE_ADMIN_URL` (admin, migrations only) and `DATABASE_URL`
+  (`soren_app`, everyday jobs).
+- `db-migrate` workflow: all three migrations applied in Supabase; `soren_app` grants applied.
+- `ingest-history` workflow: 17 seasons / 6,460 fixtures / 6,130 with results loaded into
+  Supabase in ~40 seconds — same numbers as the local test run.
+
+**Problems and fixes**
+- CI failed on GitHub: `uv venv` clashed with the environment setup-uv already creates →
+  `--allow-existing`. Then a too-long line from an unchecked edit → fixed; rule re-learned:
+  run `ruff` after every edit, not just before the first commit.
+- First `db-migrate` failed with "password authentication failed": the main database
+  password in `DATABASE_ADMIN_URL` did not match → Dan reset it to letters+numbers only and
+  updated the secret → green. (Supabase's placeholder is `[YOUR-DATABASE-PASSWORD]`.)
+- First `ingest-history` ran 19 minutes and was cancelled: writes went row by row
+  (~20,000 network round trips from GitHub to Supabase in Ireland). Local testing hid this
+  because the database was on the same machine. → Batched writes per season (now ~40 s for
+  everything). Seasons it had already saved were kept, and the re-run left them unchanged.
+- Cancelled runs leave a "running" job record; stale timeout lowered from 2 h to 25 min
+  (must stay longer than the 20-minute workflow timeout).
+- Workflow logs showed no progress (Python output buffering) → `PYTHONUNBUFFERED=1`.
+
+**Lesson:** test performance against a remote database, not only a local one.
+
+- API-Football key saved as `API_FOOTBALL_KEY`.
+- Football-Data.org: Dan's browser showed a safety warning on the sign-up site → stopped,
+  nothing entered. It is an optional source, so it is paused; `providers-check` now reports
+  a missing optional source as "skipped" instead of failing.
+
+- `providers-check` (verified live from GitHub Actions): OpenFootball OK; API-Football key
+  OK — Free plan, active, 100 requests/day. Current season 2026 (2026-08-21 .. 2027-05-30),
+  coverage flags all true. **But** `/fixtures` for 2026 was refused: "Free plans do not
+  have access to this season, try from 2022 to 2024." → D-004 updated with the evidence.
+- Bug of mine: that refusal still showed green. Fixed: a refused season now fails the check.
+
+- Dan decided: **no paid services during testing** (D-010) → no API-Football upgrade.
+- Proposed instead: the official Fantasy Premier League public feed for current-season
+  fixtures/results (free, no key, no sign-up) — D-011. Added to `providers-check` so it
+  is verified from GitHub (the build sandbox cannot reach it).
+
+- `providers-check` verified the FPL feed live: 20 teams, 380 fixtures, 140 finished with
+  scores (gameweeks 1–14), next kickoff 2026-12-12 15:00 UTC.
+- Dan approved D-011 → built `soren ingest current` + `sync-current` workflow (twice a day).
+  It refines OpenFootball's 2026-27 rows (UTC kickoffs, the 90 missing results) and compares
+  every result both sources have. `ingest history` now defaults to the last completed season.
+- FPL team names mapped by name (ids change each season); only the teams part of the
+  1.5 MB bootstrap payload is stored.
+- 91 tests passing.
+
+- First `sync-current` run (GitHub → Supabase): 380 fixtures, 140 finished, 0 missing
+  results. **Two-source check: 50 results compared (matchdays 1–5), 50 agree, 0 disagree.**
+- Bug of mine found in that log: FPL has no half-time scores, and its updates blanked 45
+  half-time scores from OpenFootball (5,717 → 5,672). Fixed: a provider that doesn't publish
+  a value can't erase it; each sync also restores erased half-times from stored observations.
+- Coverage report now names the source of each warning and counts results confirmed by two
+  sources (it previously showed OpenFootball's stale "90 missing" warning without context).
+
+- Re-run of `sync-current`: 45 half-time scores restored (5,717 again), 50 results
+  confirmed by two sources, 0 disagreements.
+- Dan approved Phase 2 (D-012) and asked for a PR; the repo had no `main` → created `main`
+  from an empty initial commit and opened the first PR (D-013).
+
+**Next:** Dan reviews/merges the PR; Phase 2 (models + backtest).
+
+---
+
+## 2026-12-12 — Session 1: foundation & historical data
+
+**Asked:** Dan sent the founding brief (`docs/BRIEF.md`) and asked to start with the
+architecture, provider access and the historical data pipeline.
+
+**Built**
+- Project skeleton (Python 3.12), config files, CLI.
+- Database migrations, tested on a real PostgreSQL 16:
+  - `0001` foundation: competitions, seasons, teams, provider mappings, raw snapshots,
+    fixtures, observations, data-quality issues, job runs, API request log.
+  - `0002` forecast ledger: forecasts can never be edited or deleted; live forecasts are
+    stamped by the database clock and refused after kickoff; backtests must use a training
+    cutoff before kickoff; probabilities must add up to 1.
+  - `0003` least-privilege grants for the `soren_app` login.
+- OpenFootball import: download → check → store; safe to re-run.
+- Access checks for API-Football and Football-Data.org.
+- GitHub workflows: `ci`, `db-migrate`, `providers-check`, `ingest-history`.
+- 71 automated tests.
+
+**Verified**
+- Live import: 17 seasons (2010-11 → 2026-27), 6,460 fixtures, 6,130 with results.
+  Second run changed nothing.
+- Result rates look realistic (e.g. home wins dropped to 37.9% in 2020-21, the
+  empty-stadium season; 2023-24 averaged 3.28 goals).
+- Licences: OpenFootball CC0 (public domain); penaltyblog MIT, installs on Python 3.12.
+
+**Found in the data** (details: `docs/data-audit.md`)
+- 66 matches in 2019-20 dated a year early → fixed by a narrow rule, each fix logged.
+- This season's file has results only up to 20 Sep (Matchday 5); 90 results missing →
+  marked "result unavailable"; live results must come from API-Football.
+- 56 spellings for 42 clubs → explicit name list; unknown names stop the import.
+- 0-0 results are written three different ways → all handled.
+
+**Bugs caught by tests before shipping**
+- Ledger used reserved Postgres error codes → removed.
+- A forecast revision could skip linking to the previous one → now enforced.
+- The ingest workflow would have run migrations with the restricted login → split into a
+  separate admin-only `db-migrate` workflow.
+- Coverage report called single-source scores "verified" → reworded.
+
+**Could not do**
+- Reach API-Football / Football-Data.org: no keys yet, and the build sandbox blocks those
+  sites. To be checked with the `providers-check` workflow on GitHub.
+- Use Supabase: project not created yet (Dan is creating it).
+
+**Follow-up in the same session:** Dan asked for a full phased plan, all planned
+documents and this notes file → added `PLAN.md`, `TASKS.md`, `NOTES.md` and starter
+files for `docs/PROVIDERS.md`, `SECURITY.md`, `EVALUATION.md`, `RESEARCH.md`,
+`TELEGRAM.md`, `OPERATIONS.md`.
+
+**Commits:** `c4383b0` Phase 1 · `dcb652a` report wording · (this update).
+
+**Next:** Supabase project → secrets → run workflows (Phase 1b); then Phase 2.

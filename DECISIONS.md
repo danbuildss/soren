@@ -1,0 +1,100 @@
+# Decisions
+
+Only entries marked **Approved** are decisions. Everything else is a proposal.
+To approve, change `Status: Proposed` to `Status: Approved (your name, date)` — or tell
+Claude "approve D-00X".
+
+---
+
+## D-001 — Historical training source: OpenFootball, EPL from 2010-11
+Status: Proposed
+16 complete seasons (6,080 matches) + the current season, CC0 licence, no key needed.
+Well above the brief's 1,000-match / 300-held-out targets. Football-data.co.uk is **not**
+used (its fair-use terms restrict commercial/AI use).
+
+## D-002 — Repair the 2019-20 date error instead of dropping those matches
+Status: Proposed
+66 matches are dated a year early in the source. The rule shifts them +1 year and logs
+each repair. Alternative: exclude them until verified against Football-Data.org.
+Recommendation: repair (the rule is narrow and every repair is auditable).
+
+## D-003 — Do not publish live forecasts until current-season results are complete
+Status: Proposed
+OpenFootball is missing 90 results from this season (Matchdays 6–14). Ratings built
+without them would be stale by ~3 months. Recommendation: live forecasts require
+API-Football results through the last completed matchday; until then Soren abstains.
+
+## D-004 — API-Football plan
+Status: **Decided by Dan (2026-12-12): no paid plan.** See D-010.
+Evidence: the Free key works (100 requests/day) but refuses the current season
+("Free plans do not have access to this season, try from 2022 to 2024."). API-Football
+therefore cannot supply live data. It stays configured but unused for the current season.
+
+## D-005 — Database layout and access
+Status: Proposed
+Supabase Postgres; all tables in a private `soren` schema; app connects as `soren_app`
+(no delete rights, insert-only on the ledger); migrations run with the admin connection
+string. Use Supabase's **session** pooler or direct connection string.
+
+## D-006 — Phase plan (one phase at a time, each needs approval)
+Status: Proposed
+Full detail, owners and exit checks: `PLAN.md`.
+1. Foundation & historical pipeline — **built this session, awaiting review**
+1b. Provider access — needs: Supabase project, API-Football key, Football-Data.org token
+2. Quant engine — league-frequency, Elo, Dixon-Coles; walk-forward backtest; evaluation report
+3. Live data — API-Football fixtures/results, Football-Data.org cross-check, live forecast publication
+4. Research — Scout/Skeptic/Synthesis with one search-enabled LLM (model, tools and price verified at that time), daily AI spend cap
+5. Telegram bot (allowlisted) + scheduled workflows + resolution + evaluation loop
+6. End-to-end test & private beta
+7. Optional read-only Polymarket adapter
+
+## D-007 — LLM provider for research
+Status: Deferred to Phase 4
+Model availability, search-tool support and pricing will be verified on the day of
+implementation, not assumed.
+Candidate raised by Dan (2026-12-12): **Grok API**, for its access to posts on X (fast
+injury/lineup/manager news). Proposed rules if chosen:
+- Research only. Grok never sets probabilities or match results.
+- A social-media post is a *lead*, not a fact. The Skeptic marks it "unconfirmed" until a
+  credible source (club, league, established outlet) confirms it; reports show which.
+- Every claim keeps its source link and time; posts are treated as untrusted text.
+- Daily AI spending cap in code; X/Grok terms of use checked before building.
+
+## D-008 — Timeline
+Status: Proposed
+13 Dec: Phases 1–2 done (data, models, backtest report). First fully automatic matchday:
+Matchday 16 on 19 Dec 2026 (date from OpenFootball; confirm with API-Football). Doing the
+whole loop by 13 Dec would mean skipping testing, which the brief rules out.
+
+## D-009 — Second source for checking results
+Status: Proposed
+Football-Data.org was paused (browser safety warning, 2026-12-12). Results must still be
+checked by a second source before Soren scores itself. Proposal: in Phase 3, Claude
+researches 2–3 alternatives (official or established data providers only; licence,
+reliability and price checked and written up) and Dan picks one. Until then, results are
+single-source and labelled so. Social media is never used for results.
+
+## D-010 — No paid services during testing
+Status: **Decided by Dan (2026-12-12, in chat):** "I don't want us to pay for anything."
+Every data source, model and tool must be free while Soren is being tested. Do not
+propose paid plans; look for free, reliable alternatives first and say plainly when none
+exists. (The $30/month cap in the brief does not apply until this is revisited.)
+
+## D-011 — Current-season data from the official FPL feed
+Status: **Approved by Dan (2026-12-12, in chat)** — verified live the same day: 20 teams,
+380 fixtures, 140 finished with scores (gameweeks 1–14).
+Fantasy Premier League's public feed (official Premier League game backend): free, no key,
+no sign-up; all current-season fixtures, UTC kickoff times and final scores. Caveats: not a
+formally documented API (validated defensively), terms to re-check before any commercial
+use. Plan: verify with `providers-check`, then build the current-season importer on it.
+Research models (D-007) must also be free under D-010.
+
+## D-012 — Start Phase 2 (statistical engine & backtest)
+Status: **Approved by Dan (2026-12-12, in chat):** "approve Phase 2".
+Scope as in `PLAN.md` Phase 2. Free tools only (D-010): penaltyblog is MIT-licensed.
+
+## D-013 — Branching: `main` + pull requests
+Status: **Requested by Dan (2026-12-12, in chat):** "why don't you give me PR? we don't
+have main". `main` created from an empty initial commit; work arrives through pull
+requests that Dan reviews and merges. After the first merge, `main` becomes the default
+branch (scheduled workflows run from the default branch).
