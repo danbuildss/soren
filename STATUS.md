@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-12 15:25 UTC_
+_Last updated: 2026-12-12 15:18 UTC_
 
 **Now:** Phase 3 (live forecasts and automatic scoring) is built and tested, and its pull
 request is open. After the merge, the twice-daily `sync-current` run will download
