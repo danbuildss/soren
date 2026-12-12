@@ -65,7 +65,7 @@ def render_markdown(competition: str, source: str, rows: list[dict], issues: lis
         "This file is produced by `soren report coverage`; do not edit by hand._",
         "",
         f"- Seasons: **{len(rows)}**",
-        f"- Fixtures: **{tot['fixtures']}** — finished with verified-source score: "
+        f"- Fixtures: **{tot['fixtures']}** — finished (score from source, not yet cross-verified): "
         f"**{tot['finished']}**, scheduled: {tot['scheduled']}, "
         f"kickoff passed but no result at source: {tot['result_unavailable']}",
         f"- Half-time score present: {tot['with_ht']} of {tot['finished']} finished",

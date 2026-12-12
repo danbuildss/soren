@@ -1,9 +1,9 @@
 # Dataset coverage — en.1
 
-_Generated 2026-12-12 12:26 UTC from the Soren database (OpenFootball source). This file is produced by `soren report coverage`; do not edit by hand._
+_Generated 2026-12-12 12:29 UTC from the Soren database (OpenFootball source). This file is produced by `soren report coverage`; do not edit by hand._
 
 - Seasons: **17**
-- Fixtures: **6460** — finished with verified-source score: **6130**, scheduled: 240, kickoff passed but no result at source: 90
+- Fixtures: **6460** — finished (score from source, not yet cross-verified): **6130**, scheduled: 240, kickoff passed but no result at source: 90
 - Half-time score present: 5717 of 6130 finished
 - Kickoff time present: 6460 of 6460
 
