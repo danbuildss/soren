@@ -5,6 +5,30 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-12 — Session 1, part 4: first real backtest
+
+**Done**
+- PR #2 (Phase 2) merged. CI was green before the merge.
+- Dan ran the `backtest` workflow, run 48989114803, which succeeded. It used 6,220
+  finished matches from Supabase (2010-11 → 2026-27), including FPL results for this
+  season.
+- The report was copied from the run log into `reports/evaluation_en.1.md`.
+
+**Results (as of 2026-12-12 15:05 UTC)**
+- Held out: 4,700 matches in 429 weekly blocks. 4,575 were forecast by all three
+  models. Dixon-Coles abstained on 125, because promoted clubs lacked recent matches.
+- RPS (lower is better): baseline 0.2324 · Elo 0.2012 · Dixon-Coles 0.2004 ·
+  uniform 0.2383. Elo and Dixon-Coles are clearly better than the baseline, with 95%
+  intervals entirely below 0. Their difference from each other is small.
+- Goal markets: no meaningful edge over the baseline for over 2.5 goals or both teams to
+  score.
+- Ledger: 14,100 backtest forecasts stored (4,700 per model). The database accepted
+  every one, so every training cutoff was before kickoff.
+
+**Note:** the Elo id is `elo@0.1.0+494e8116`, not `+b3d559e6` as in the local run. The
+`min_mapping_matches` setting was added to its parameters after the local run, which
+changed the hash. Its value (200) is the same as before.
+
 ## 2026-12-12 — Session 1, part 3: Phase 2 — models and backtest
 
 **Done**
