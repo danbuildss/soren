@@ -63,7 +63,7 @@
 - [x] **(Dan)** Run `backup` again after the fix: green, issue #8 closed itself
 - [x] Study the reference projects from the brief (`docs/REFERENCES.md`)
 - [x] Code-level research of the Tier 1–4 references (`research/`, `BUILD_PLAN.md`)
-- [ ] **(Dan)** Decide D-017 (Telegram MVP) and D-018 (sync every 3 hours)
+- [x] **(Dan)** Decide D-017 (Telegram MVP) and D-018 (sync every 3 hours): approved
 - [ ] **(Dan)** Decide D-016 (betting odds as an evaluation yardstick only)
 - [ ] Optional: map older seasons' football-data.co.uk names to confirm 17 seasons of history
 
@@ -75,12 +75,19 @@
 - [ ] `docs/RESEARCH.md`
 
 ## Phase 5 — Telegram & automation
-- [ ] **(Dan)** Create bot with BotFather; share allowed Telegram user ids
-- [ ] Commands: /today /match /report /performance /history /sources /status
-- [ ] Allowlist enforcement + tests
+- [x] **(Dan)** Create bot with BotFather
+- [x] Commands: /today /match /performance /status /sources /help (D-017)
+- [x] Allowlist enforcement + tests
+- [x] Typed questions through Bankr's AI, number check, $5/day cap (D-019)
+- [x] Sync every 3 hours (D-018)
+- [ ] **(Dan)** Merge; run `db-migrate`; add secrets `TELEGRAM_BOT_TOKEN`,
+      `TELEGRAM_ALLOWED_USER_IDS`, `BANKR_LLM_KEY`; send `/start`
+- [ ] **(Dan)** Optional: repository variable `TELEGRAM_ENABLED` = 1 for briefings
+- [ ] Check the first real AI reply and the logged cost against Bankr's credit page
+- [ ] Later: /report /history
 - [ ] Scheduled workflows: fixtures, research, publication, results, evaluation
-- [ ] Daily briefing + resolved summaries
-- [ ] `docs/TELEGRAM.md`
+- [x] Daily briefing (today's matches + yesterday's results)
+- [x] `docs/TELEGRAM.md`
 
 ## Phase 6 — End-to-end & private beta
 - [ ] Full matchday dry run (Matchday 16)

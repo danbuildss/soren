@@ -5,7 +5,8 @@ Fails (non-zero exit in the CLI) when something needs a human:
   * a daily job has not succeeded recently, or its last run failed;
   * a match kicking off in the next 48 hours has no live forecast from some model;
   * a finished match with live forecasts has not been resolved within 12 hours;
-  * two sources report different final scores for the same match this season.
+  * two sources report different final scores for the same match this season;
+  * the Telegram bot, once it has run, has not polled successfully for 3 hours.
 Model abstentions are reported but do not fail the check.
 Each check reports plain-language detail, so the run log explains itself.
 """
@@ -31,7 +32,8 @@ class Check:
 def run_health(conn, competition: str, season: str, model_ids: list[str], *,
                now: datetime | None = None, max_job_age: timedelta = timedelta(hours=36),
                horizon: timedelta = timedelta(hours=48),
-               resolve_grace: timedelta = timedelta(hours=12)) -> list[Check]:
+               resolve_grace: timedelta = timedelta(hours=12),
+               bot_max_age: timedelta = timedelta(hours=3)) -> list[Check]:
     now = now or conn.execute("select now() as t").fetchone()["t"]
     checks: list[Check] = []
 
@@ -59,6 +61,20 @@ def run_health(conn, competition: str, season: str, model_ids: list[str], *,
         else:
             checks.append(Check(f"job {job}", True,
                                 f"last success {last_ok:%Y-%m-%d %H:%M} UTC"))
+
+    # The Telegram bot (D-017) is checked only once it has run at least once, so a
+    # deployment without the bot stays healthy. One failed poll is not an alarm (Telegram
+    # or GitHub hiccups happen); three hours without a successful poll is.
+    bot = conn.execute(
+        "select max(finished_at) filter (where status='succeeded') as ok, count(*) as n "
+        "from soren.agent_runs where job='telegram_poll'").fetchone()
+    if bot["n"]:
+        if bot["ok"] is None or now - bot["ok"] > bot_max_age:
+            when = f"{bot['ok']:%Y-%m-%d %H:%M} UTC" if bot["ok"] else "never"
+            checks.append(Check("telegram bot", False, f"last successful poll: {when}"))
+        else:
+            checks.append(Check("telegram bot", True,
+                                f"last successful poll {bot['ok']:%Y-%m-%d %H:%M} UTC"))
 
     missing = conn.execute(
         """select f.id, f.home_team_id, f.away_team_id, f.kickoff_utc, m.id as model

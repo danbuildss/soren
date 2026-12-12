@@ -1,0 +1,312 @@
+"""Private Telegram bot (D-017) and capped AI chat (D-019). All HTTP is mocked."""
+
+import json
+from datetime import UTC, datetime, timedelta
+
+import httpx
+import pytest
+
+from soren.errors import ConfigError
+from soren.live.resolve import resolve
+from soren.ops.health import run_health
+from soren.reports.live import gather
+from soren.telegram import content
+from soren.telegram.api import TelegramAPI, TelegramError
+from soren.telegram.bot import Context, poll, send_briefings
+from soren.telegram.chat import ungrounded_numbers
+from soren.telegram.settings import BotSettings, parse_user_ids
+from tests.test_db_live import SEASON, World, live, models
+
+TOKEN = "123456:SECRET-token-value"
+OWNER = 111
+STRANGER = 999
+
+
+def settings(**kw) -> BotSettings:
+    base = dict(token=TOKEN, allowed_user_ids=frozenset({OWNER}), briefings_enabled=True,
+                timezone="Europe/London", llm_key=None, llm_base_url="https://llm.test",
+                llm_model="claude-haiku-5-5", ai_daily_cap_usd=5.0, ai_max_calls_per_day=200,
+                price_in_per_mtok=5.0, price_out_per_mtok=25.0)
+    base.update(kw)
+    return BotSettings(**base)
+
+
+class FakeTelegram:
+    """Serves queued updates through getUpdates and records sendMessage calls."""
+
+    def __init__(self, fail_send=False):
+        self.queue, self.sent, self.offsets, self.fail_send = [], [], [], fail_send
+        self.next_id = 1000
+
+    def message(self, user_id, text, chat_type="private"):
+        self.next_id += 1
+        self.queue.append({"update_id": self.next_id, "message": {
+            "message_id": self.next_id, "date": 0, "text": text,
+            "chat": {"id": user_id, "type": chat_type},
+            "from": {"id": user_id, "is_bot": False, "first_name": "x"}}})
+
+    def handler(self, request: httpx.Request):
+        assert request.url.path.startswith(f"/bot{TOKEN}/")
+        body = json.loads(request.content)
+        if request.url.path.endswith("/getUpdates"):
+            off = body.get("offset")
+            self.offsets.append(off)
+            # Like Telegram: everything at or after the offset is served again.
+            return httpx.Response(200, json={"ok": True, "result": [
+                u for u in self.queue if off is None or u["update_id"] >= off]})
+        if self.fail_send:
+            return httpx.Response(403, json={"ok": False,
+                                             "description": "Forbidden: bot was blocked"})
+        self.sent.append((body["chat_id"], body["text"]))
+        return httpx.Response(200, json={"ok": True, "result": {}})
+
+    def api(self):
+        return TelegramAPI(TOKEN, transport=httpx.MockTransport(self.handler))
+
+
+def ctx_for(c, s=None, llm=None):
+    ids = [m.version_id for m in models()]
+    return Context(c, s or settings(), "en.1",
+                   lambda: run_health(c, "en.1", SEASON, ids), llm_transport=llm)
+
+
+def llm_reply(text, tokens_in=1200, tokens_out=80, calls=None):
+    def handler(request):
+        if calls is not None:
+            calls.append(json.loads(request.content))
+        return httpx.Response(200, json={
+            "content": [{"type": "text", "text": text}],
+            "usage": {"input_tokens": tokens_in, "output_tokens": tokens_out}})
+    return httpx.MockTransport(handler)
+
+
+# ------------------------------------------------------------------ no database
+def test_allowlist_parsing():
+    assert parse_user_ids(" 12, 34;56 ,") == {12, 34, 56}
+    assert parse_user_ids("") == frozenset()
+    with pytest.raises(ConfigError):
+        parse_user_ids("12, @dan")
+
+
+def test_token_never_appears_in_errors():
+    def boom(request):
+        raise httpx.ConnectError(f"cannot reach {request.url}")
+    api = TelegramAPI(TOKEN, transport=httpx.MockTransport(boom))
+    with pytest.raises(TelegramError) as e:
+        api.get_updates(None)
+    assert "SECRET" not in str(e.value) and TOKEN not in repr(e.value)
+    assert e.value.__cause__ is None and e.value.__suppress_context__
+
+    api = TelegramAPI(TOKEN, transport=httpx.MockTransport(
+        lambda r: httpx.Response(401, json={"ok": False, "description": "Unauthorized"})))
+    with pytest.raises(TelegramError) as e:
+        api.send_message(1, "hi")
+    assert "Unauthorized" in str(e.value) and "SECRET" not in str(e.value)
+
+
+def test_malformed_update_is_skipped_but_offset_advances():
+    api = TelegramAPI(TOKEN, transport=httpx.MockTransport(lambda r: httpx.Response(
+        200, json={"ok": True, "result": [{"update_id": 5, "message": {"chat": "bad"}}]})))
+    [u] = api.get_updates(None)
+    assert u.update_id == 5 and u.message is None
+
+
+def test_grounding_rejects_numbers_not_in_the_facts():
+    facts = "Arsenal v Wolves: home 62%, draw 22%, away 16%. Over 2.5 goals 48%."
+    assert ungrounded_numbers("Arsenal have a 62% chance; over 2.5 goals is 48%.", facts,
+                              "arsenal?") == set()
+    assert ungrounded_numbers("Arsenal have a 70% chance.", facts, "") == {"70"}
+    assert ungrounded_numbers("Roughly 84% they avoid defeat.", facts, "") == {"84"}
+
+
+# ------------------------------------------------------------------ database
+
+
+@pytest.fixture
+def world(aconn):
+    w = World(aconn)
+    w.f1 = w.fixture(w.teams[0], w.teams[1], w.now + timedelta(days=1))
+    w.f2 = w.fixture(w.teams[2], w.teams[3], w.now + timedelta(days=2))
+    live(aconn)
+    return w
+
+
+def sent_rows(c, kind=None):
+    q = "select * from soren.telegram_sent" + (" where kind=%s" if kind else "") + " order by id"
+    return c.execute(q, (kind,) if kind else ()).fetchall()
+
+
+@pytest.mark.db
+def test_commands_answer_owner_from_stored_forecasts(aconn, world):
+    tg = FakeTelegram()
+    tg.message(OWNER, "/today")
+    tg.message(OWNER, "/match Team-A")
+    tg.message(OWNER, "/performance")
+    tg.message(OWNER, "/status")
+    summary = poll(tg.api(), ctx_for(aconn))
+    assert summary["updates"] == 4 and summary["command"] == 4
+    today, match, perf, status = (t for _, t in tg.sent)
+    fc = aconn.execute("select p_home from soren.forecasts where fixture_id=%s and "
+                       "model_version_id like 'elo%%'", (world.f1,)).fetchone()
+    assert "Team-A v Team-B" in today and f"home {fc['p_home'] * 100:.0f}%" in today
+    assert content.DISCLAIMER in today and "Team-A v Team-B" in match
+    assert "No live forecast has been scored yet" in perf
+    assert "PROBLEM" in status   # jobs never ran in this test database
+    # nothing about the message text is stored
+    cols = {r["column_name"] for r in aconn.execute(
+        "select column_name from information_schema.columns where table_schema='soren' "
+        "and table_name='telegram_updates'").fetchall()}
+    assert "text" not in cols
+
+
+@pytest.mark.db
+def test_strangers_and_groups_get_nothing_but_one_notice(aconn, world):
+    tg = FakeTelegram()
+    tg.message(STRANGER, "/today")
+    tg.message(STRANGER, "what about arsenal")
+    tg.message(OWNER, "/today", chat_type="group")
+    summary = poll(tg.api(), ctx_for(aconn))
+    assert summary == {"updates": 3, "refused": 2, "ignored": 1}
+    assert len(tg.sent) == 1 and tg.sent[0][0] == STRANGER
+    assert "private bot" in tg.sent[0][1] and str(STRANGER) in tg.sent[0][1]
+    assert "Team-A" not in tg.sent[0][1]
+
+
+@pytest.mark.db
+def test_each_message_is_answered_once_even_if_polled_again(aconn, world):
+    tg = FakeTelegram()
+    tg.message(OWNER, "/help")
+    poll(tg.api(), ctx_for(aconn))
+    # Lost offset (e.g. a crash before saving it): Telegram serves the update again.
+    aconn.execute("delete from soren.telegram_state")
+    again = poll(tg.api(), ctx_for(aconn))
+    assert again == {"updates": 1, "duplicate": 1}
+    assert len(tg.sent) == 1 and tg.offsets[-1] is None
+    tg.message(OWNER, "/sources")
+    poll(tg.api(), ctx_for(aconn))
+    assert tg.offsets[-1] == 1002 and len(tg.sent) == 2
+
+
+@pytest.mark.db
+def test_typed_question_without_ai_gets_the_data_reply(aconn, world):
+    tg = FakeTelegram()
+    tg.message(OWNER, "how is team-c looking this weekend?")
+    poll(tg.api(), ctx_for(aconn))
+    reply = tg.sent[0][1]
+    assert "Team-C v Team-D" in reply and "AI chat is off" in reply
+    assert aconn.execute("select count(*) as n from soren.ai_usage").fetchone()["n"] == 0
+
+
+@pytest.mark.db
+def test_ai_answer_is_sent_only_when_its_numbers_are_in_the_facts(aconn, world):
+    d = content.next_matches(gather(aconn, "en.1"), "Europe/London")
+    elo = d[0][1]["elo"]
+    real = f"{elo['p_home'] * 100:.0f}%"
+    calls = []
+    s = settings(llm_key="bk_test")
+    tg = FakeTelegram()
+    tg.message(OWNER, "what are team-a's chances?")
+    poll(tg.api(), ctx_for(aconn, s, llm_reply(f"Elo gives Team-A {real} at home.",
+                                               calls=calls)))
+    assert tg.sent[-1][1].startswith(f"Elo gives Team-A {real} at home.")
+    assert content.DISCLAIMER in tg.sent[-1][1]
+    # what was sent to the AI: facts from the database and the question, nothing else
+    assert calls[0]["model"] == "claude-haiku-5-5" and "tools" not in calls[0]
+    assert "Team-A v Team-B" in calls[0]["system"]
+    assert calls[0]["messages"] == [{"role": "user", "content": "what are team-a's chances?"}]
+
+    tg.message(OWNER, "and team-c?")
+    poll(tg.api(), ctx_for(aconn, s, llm_reply("Team-C have a 97.3% chance.")))
+    assert "97.3" not in tg.sent[-1][1] and "could not be checked" in tg.sent[-1][1]
+    usage = aconn.execute("select * from soren.ai_usage order by id").fetchall()
+    assert [u["grounded"] for u in usage] == [True, False]
+    # 1200 tokens in at $5/M + 80 out at $25/M
+    assert float(usage[0]["est_cost_usd"]) == pytest.approx(0.008)
+
+
+@pytest.mark.db
+def test_daily_cap_and_call_limit_stop_ai_calls(aconn, world):
+    calls = []
+    aconn.execute("insert into soren.ai_usage (purpose,provider,model,est_cost_usd,ok) "
+                  "values ('telegram_chat','bankr','m',4.999,true)")
+    tg = FakeTelegram()
+    tg.message(OWNER, "team-a?")
+    poll(tg.api(), ctx_for(aconn, settings(llm_key="bk_test"), llm_reply("x", calls=calls)))
+    assert calls == [] and "daily limit" in tg.sent[-1][1]
+    # yesterday's spend does not count towards today
+    aconn.execute("update soren.ai_usage set called_at = now() - interval '1 day'")
+    tg.message(OWNER, "team-a?")
+    poll(tg.api(), ctx_for(aconn, settings(llm_key="bk_test", ai_max_calls_per_day=0),
+                           llm_reply("x", calls=calls)))
+    assert calls == []
+    tg.message(OWNER, "team-a?")
+    poll(tg.api(), ctx_for(aconn, settings(llm_key="bk_test"), llm_reply("Hi.", calls=calls)))
+    assert len(calls) == 1
+
+
+@pytest.mark.db
+def test_ai_failure_is_logged_and_falls_back(aconn, world):
+    tg = FakeTelegram()
+    tg.message(OWNER, "team-a?")
+    poll(tg.api(), ctx_for(aconn, settings(llm_key="bk_test"),
+                           httpx.MockTransport(lambda r: httpx.Response(402))))
+    assert "did not answer" in tg.sent[-1][1] and "Team-A v Team-B" in tg.sent[-1][1]
+    u = aconn.execute("select * from soren.ai_usage").fetchone()
+    assert not u["ok"] and u["error_kind"] == "no_credit" and u["est_cost_usd"] > 0
+
+
+@pytest.mark.db
+def test_briefing_once_per_day_with_results(aconn, world):
+    played = world.fixture(world.teams[4], world.teams[5], world.now + timedelta(hours=3))
+    live(aconn)
+    world.finish(played, 2, 1)
+    resolve(aconn, "en.1", log=lambda s: None)
+    uk = content._tz("Europe/London")
+    day = (world.now + timedelta(days=1)).astimezone(uk).date()
+    if (world.now + timedelta(hours=3)).astimezone(uk).date() != day - timedelta(days=1):
+        pytest.skip("test started too close to midnight UK time")
+    at = datetime(day.year, day.month, day.day, 9, 17, tzinfo=UTC)
+    tg = FakeTelegram()
+    ctx = ctx_for(aconn, settings(allowed_user_ids=frozenset({OWNER, 222})))
+    assert send_briefings(tg.api(), ctx, at.replace(hour=5))["skipped"] == "too_early"
+    assert send_briefings(tg.api(), ctx, at)["sent"] == 2
+    text = tg.sent[0][1]
+    assert "Today's matches" in text and "Team-A v Team-B" in text
+    assert "Yesterday's results" in text and "Team-E 2-1 Team-F" in text
+    assert send_briefings(tg.api(), ctx, at + timedelta(hours=3))["already"] == 2
+    assert len(tg.sent) == 2
+    # a quiet day sends nothing
+    quiet = at + timedelta(days=5)
+    assert send_briefings(tg.api(), ctx, quiet)["nothing_to_say"] == 2
+
+
+@pytest.mark.db
+def test_failed_briefing_is_retried_later(aconn, world):
+    tg = FakeTelegram(fail_send=True)
+    ctx = ctx_for(aconn)
+    day = aconn.execute("select kickoff_utc from soren.fixtures where id=%s",
+                        (world.f1,)).fetchone()["kickoff_utc"].astimezone(UTC)
+    at = datetime(day.year, day.month, day.day, 9, 17, tzinfo=UTC)
+    if content.render_briefing(ctx.data(), "Europe/London", at.date()) is None:
+        pytest.skip("first fixture falls on the UK date boundary")
+    assert send_briefings(tg.api(), ctx, at)["failed"] == 1
+    row = sent_rows(aconn, "briefing")[0]
+    assert not row["ok"] and "blocked" in row["error"] and "SECRET" not in row["error"]
+    tg.fail_send = False
+    assert send_briefings(tg.api(), ctx, at + timedelta(hours=3))["sent"] == 1
+
+
+@pytest.mark.db
+def test_health_checks_the_bot_only_once_it_has_run(aconn, world):
+    ids = [m.version_id for m in models()]
+    assert "telegram bot" not in {c.name for c in run_health(aconn, "en.1", SEASON, ids)}
+    aconn.execute("insert into soren.agent_runs (job,trigger,status,started_at,finished_at) "
+                  "values ('telegram_poll','test','succeeded',now()-interval '5 hours',"
+                  "now()-interval '5 hours')")
+    h = {c.name: c for c in run_health(aconn, "en.1", SEASON, ids)}
+    assert not h["telegram bot"].ok
+    aconn.execute("insert into soren.agent_runs (job,trigger,status,started_at,finished_at) "
+                  "values ('telegram_poll','test','succeeded',now()-interval '10 minutes',"
+                  "now()-interval '10 minutes')")
+    h = {c.name: c for c in run_health(aconn, "en.1", SEASON, ids)}
+    assert h["telegram bot"].ok

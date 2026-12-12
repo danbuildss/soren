@@ -9,7 +9,8 @@ scheduled job a few minutes late.
 
 | Workflow | When | What it does |
 |---|---|---|
-| `sync-current` | Daily 07:17 and 22:47 | Downloads this season (FPL) → confirms results (football-data.co.uk) → scores finished matches → forecasts the next 7 days → writes the reports → **health check** |
+| `sync-current` | Every 3 hours, at :17 (D-018) | Downloads this season (FPL) → confirms results (football-data.co.uk) → scores finished matches → forecasts the next 7 days → writes the reports → Telegram briefing (once a day) → **health check** |
+| `telegram-poll` | Every 10 minutes | Answers Telegram messages from allowed users (`docs/TELEGRAM.md`); does nothing until the bot token secret exists |
 | `ingest-history` | Mondays 05:41 | Re-checks past seasons (OpenFootball) |
 | `backup` | Sundays 03:23 | Saves every table; keeps the copy for 90 days; runs the health check |
 | `ci` | Every code change | Lint + all tests |
@@ -24,7 +25,8 @@ The run turns red when any of these is true:
   run failed;
 - a match in the next 48 hours is missing a forecast from any model;
 - a finished match with forecasts has gone more than 12 hours without being scored;
-- two sources give different final scores for the same match this season.
+- two sources give different final scores for the same match this season;
+- the Telegram bot, once it has run, has not polled successfully for 3 hours.
 
 Abstentions are listed but don't turn the run red, because a model may rightly abstain.
 
@@ -68,13 +70,17 @@ database twice a day: snapshots, observations and job records. If Soren ever is 
 Supabase emails first, and the project can be resumed from the dashboard (**Resume
 project**) for up to a year.
 
-## Costs (all free, D-010)
+## Costs (free, except the capped AI chat)
 
-- **GitHub Actions:** private repositories on the free plan include a monthly allowance
-  of minutes. Check the current figure under Settings → Billing. Soren's estimated use is
-  a few hundred minutes a month.
+- **GitHub Actions:** the repository is public (checked 2026-12-12), and standard
+  GitHub-hosted runners are free for public repositories. If it is ever made private,
+  the Telegram poll alone (about 3 minutes, 144 times a day) would use far more than the
+  free monthly allowance; check Settings → Billing first.
 - **Supabase:** free plan.
-- **Data:** OpenFootball (public domain), FPL feed (free, no key).
+- **Data:** OpenFootball (public domain), FPL feed (free, no key), football-data.co.uk
+  (free).
+- **AI chat (D-019, the one paid exception to D-010):** Bankr's AI service, capped at an
+  estimated **$5 per UTC day**. Each call's estimated cost is in `soren.ai_usage`.
 
 ## Known seasonal event
 

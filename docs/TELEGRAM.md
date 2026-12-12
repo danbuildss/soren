@@ -1,3 +1,93 @@
-# Telegram bot — commands, access control, message formats
+# Telegram bot — commands, access, AI chat, briefing
 
-_Not started — written in Phase 5. See `PLAN.md`._
+_Written 2026-12-12 (D-017, D-018, D-019). Code: `soren/telegram/`._
+
+Soren's bot is **private and read-only**. It answers questions from Soren's own database
+and can never change a forecast, a result or a score.
+
+## Who can use it
+
+- Only Telegram user ids listed in the GitHub secret `TELEGRAM_ALLOWED_USER_IDS` (numbers
+  separated by commas), and only in a private chat with the bot.
+- Anyone else gets one reply, once ever: "This is a private bot. Your Telegram user id
+  is …". No forecasts, no data. Group chats are ignored.
+- To add someone: they message the bot, it tells them their id, and the owner adds that
+  number to the secret.
+
+## Commands (no AI, always available)
+
+| Command | Answer |
+|---|---|
+| `/today` | The next match day: each model's home / draw / away chances, and Dixon-Coles' expected goals, over 2.5 goals and both-teams-score chances |
+| `/match <team>` | That team's next match and last result |
+| `/performance` | Accuracy of the live forecasts so far (RPS, Brier, log loss) |
+| `/status` | The health check, in plain words |
+| `/sources` | Where the data comes from, and how many results two sources confirm |
+| `/help`, `/start` | The command list and your Telegram user id |
+
+## Typed questions (D-019)
+
+Typed questions, such as "what are Arsenal's chances this weekend?", go to **Bankr's AI
+service** (`https://llm.bankr.bot`) when the `BANKR_LLM_KEY` secret is set.
+
+- **What the AI sees:** the question, plus a "facts" text built from Soren's database.
+  That text holds the upcoming matches with each model's chances, the recent results,
+  the accuracy figures and the status. The AI sees nothing else, and it has no tools or
+  web access.
+- **What it may do:** only restate those facts. Its instructions forbid calculating or
+  inventing numbers, and forbid betting advice.
+- **Grounding check (code, not trust):** every number in the AI's answer must appear in
+  the facts or the question. If any does not, the answer is thrown away and the plain
+  data reply is sent instead, with a note. This catches invented numbers; it cannot
+  prove that every sentence is right.
+- **Spend cap:** **$5 per UTC day** (repository variable `SOREN_AI_DAILY_CAP_USD`), plus
+  200 calls a day.
+  - Every call is logged in `soren.ai_usage` with an estimated cost.
+  - The estimate uses deliberately high prices: $5 per million tokens in, $25 per million
+    out. That is above Claude Haiku's list price, so the real spend should be lower.
+  - No call is made that could take the day over the cap.
+  - At the cap, typed questions get the plain data reply until midnight UTC.
+- **Model:** `claude-haiku-5-5` by default. To change it, set the repository variable
+  `SOREN_CHAT_MODEL`. If a bigger model is chosen, raise the price settings to its real
+  prices, or the cap will under-count.
+- **Without the key:** typed questions get the closest plain-data reply. For example, a
+  team's name gives that team's match.
+- **Privacy:** the question and Soren's numbers are sent to Bankr. Don't type anything
+  private.
+- **Only the AI key is used.** Bankr's trading and wallet API is never used. Soren has no
+  trading, wagering or wallet functions.
+
+## How it runs
+
+- **Replies:** the `telegram-poll` workflow starts every 10 minutes and listens for 2
+  minutes.
+  - A message sent while it is listening is answered within seconds.
+  - Otherwise it is answered at the next start, usually within about 10 minutes.
+  - GitHub sometimes starts scheduled runs late or skips them.
+- **No double replies:** each message is recorded before it is answered.
+- **Not stored:** the text of your messages is never stored, only its length and how it
+  was handled. Run logs show counts only.
+- **Daily briefing:** sent by `sync-current` (every 3 hours, D-018) on its first run after
+  06:00 UTC, once per day per allowed user. The database refuses a second one.
+  - It lists today's matches with each model's chances, and yesterday's results.
+  - On a day with nothing to report it is skipped.
+  - Briefings are on only when the repository variable `TELEGRAM_ENABLED` is `1`.
+  - Telegram only lets a bot message someone who has messaged it first, so send `/start`
+    once.
+- **Health:** once the bot has run, `soren health` fails if it has not polled successfully
+  for 3 hours.
+
+## Setup (owner)
+
+1. GitHub secrets: `TELEGRAM_BOT_TOKEN` (from BotFather), `TELEGRAM_ALLOWED_USER_IDS`,
+   and optionally `BANKR_LLM_KEY` (Bankr LLM key, starts `bk_`).
+2. Run the `db-migrate` workflow once, to create the bot's tables (migration `0004`).
+3. Message the bot `/start`.
+4. Optional: set the repository variable `TELEGRAM_ENABLED` to `1` for daily briefings.
+
+## Turning it off
+
+- **AI only:** delete the `BANKR_LLM_KEY` secret, or set `SOREN_AI_DAILY_CAP_USD` to `0`.
+- **Briefings:** set `TELEGRAM_ENABLED` to `0`.
+- **Whole bot:** disable the `telegram-poll` workflow (Actions → telegram-poll → ⋯ →
+  Disable workflow), or delete the `TELEGRAM_BOT_TOKEN` secret.
