@@ -32,7 +32,12 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 **Lesson:** test performance against a remote database, not only a local one.
 
-**Next:** API-Football key → `API_FOOTBALL_KEY` secret → `providers-check`.
+- API-Football key saved as `API_FOOTBALL_KEY`.
+- Football-Data.org: Dan's browser showed a safety warning on the sign-up site → stopped,
+  nothing entered. It is an optional source, so it is paused; `providers-check` now reports
+  a missing optional source as "skipped" instead of failing.
+
+**Next:** run `providers-check` to verify API-Football.
 
 ---
 

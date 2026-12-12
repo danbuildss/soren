@@ -142,9 +142,11 @@ def cmd_providers_check(args) -> int:
                                       Budget(football_data.PROVIDER, 1), max_attempts=1),
             str(comp.providers["football_data_org"])))
     else:
-        results["football_data_org"] = {"ok": False, "error": "FOOTBALL_DATA_ORG_TOKEN not set"}
+        # Optional verification source (brief): absence is reported, not a failure.
+        results["football_data_org"] = {"ok": None,
+                                        "skipped": "optional; FOOTBALL_DATA_ORG_TOKEN not set"}
     print(json.dumps(results, indent=2, default=str))
-    return 0 if all(r["ok"] for r in results.values()) else 1
+    return 0 if all(r["ok"] is not False for r in results.values()) else 1
 
 
 def cmd_status(args) -> int:

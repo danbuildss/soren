@@ -148,3 +148,28 @@ def test_football_data_competition_check():
     c.base_url = football_data.BASE_URL
     out = football_data.check_competition(c, "PL")
     assert out["competition_id"] == 2021 and out["current_matchday"] == 15
+
+
+def test_providers_check_treats_missing_optional_source_as_skipped(monkeypatch, capsys):
+    import json as _json
+
+    from soren import cli
+    from soren.config import get_settings
+
+    monkeypatch.setenv("API_FOOTBALL_KEY", "k")
+    monkeypatch.delenv("FOOTBALL_DATA_ORG_TOKEN", raising=False)
+    get_settings.cache_clear()
+    monkeypatch.setattr(cli, "ProviderClient", lambda *a, **k: None)
+    from soren.providers import api_football
+    from soren.providers import openfootball as of
+
+    monkeypatch.setattr(of, "fetch_season", lambda *a: type("R", (), {
+        "url": "u", "body": b"{}", "json": lambda self: {"matches": []}})())
+    monkeypatch.setattr(api_football, "check_status", lambda c: {"plan": "Free"})
+    try:
+        code = cli.main(["providers", "check"])
+    finally:
+        get_settings.cache_clear()
+    out = _json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert out["football_data_org"]["ok"] is None and out["api_football"]["ok"] is True
