@@ -4,7 +4,8 @@ Fails (non-zero exit in the CLI) when something needs a human:
   * the current-season download is stale or a played match has no result;
   * a daily job has not succeeded recently, or its last run failed;
   * a match kicking off in the next 48 hours has no live forecast from some model;
-  * a finished match with live forecasts has not been resolved within 12 hours.
+  * a finished match with live forecasts has not been resolved within 12 hours;
+  * two sources report different final scores for the same match this season.
 Model abstentions are reported but do not fail the check.
 Each check reports plain-language detail, so the run log explains itself.
 """
@@ -14,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from soren.db.repository import source_disagreements
 from soren.live.forecast import MIN_LEAD, freshness
 
 JOBS = ("ingest_current", "resolve", "forecast_live")
@@ -106,6 +108,15 @@ def run_health(conn, competition: str, season: str, model_ids: list[str], *,
     checks.append(Check("results scored", not unresolved,
                         f"{unresolved} finished match(es) with forecasts not yet scored"
                         if unresolved else "every finished forecast match is scored"))
+    disagree = source_disagreements(conn, competition, season)
+    if disagree:
+        d = disagree[0]
+        checks.append(Check("sources agree", False,
+                            f"{len(disagree)} match(es) where sources give different scores, "
+                            f"e.g. {d['home_team_id']} v {d['away_team_id']} "
+                            f"({d['kickoff_date']}): {dict(d['scores'])}"))
+    else:
+        checks.append(Check("sources agree", True, "no score disagreements this season"))
     return checks
 
 

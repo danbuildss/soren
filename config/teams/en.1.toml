@@ -5,24 +5,29 @@
 # openfootball aliases: every name observed in football.json en.1, seasons 2010-11..2026-27.
 # fpl aliases: team names observed in the Fantasy Premier League feed, 2026-12-12 (2026-27).
 # FPL team ids change every season, so Soren maps FPL teams by name, never by id.
+# football_data_uk aliases: team names observed in football-data.co.uk's 2026-27 E0.csv,
+# 2026-12-12 (providers-check run 48993151589). Older seasons' names not yet observed.
 
 [teams."afc-bournemouth"]
 name = "AFC Bournemouth"
 [teams."afc-bournemouth".providers]
 openfootball = ["AFC Bournemouth"]
 fpl = ["Bournemouth"]
+football_data_uk = ["Bournemouth"]
 
 [teams."arsenal"]
 name = "Arsenal"
 [teams."arsenal".providers]
 openfootball = ["Arsenal FC"]
 fpl = ["Arsenal"]
+football_data_uk = ["Arsenal"]
 
 [teams."aston-villa"]
 name = "Aston Villa"
 [teams."aston-villa".providers]
 openfootball = ["Aston Villa", "Aston Villa FC"]
 fpl = ["Aston Villa"]
+football_data_uk = ["Aston Villa"]
 
 [teams."birmingham-city"]
 name = "Birmingham City"
@@ -49,12 +54,14 @@ name = "Brentford"
 [teams."brentford".providers]
 openfootball = ["Brentford FC"]
 fpl = ["Brentford"]
+football_data_uk = ["Brentford"]
 
 [teams."brighton-hove-albion"]
 name = "Brighton & Hove Albion"
 [teams."brighton-hove-albion".providers]
 openfootball = ["Brighton & Hove Albion", "Brighton & Hove Albion FC"]
 fpl = ["Brighton"]
+football_data_uk = ["Brighton"]
 
 [teams."burnley"]
 name = "Burnley"
@@ -71,30 +78,35 @@ name = "Chelsea"
 [teams."chelsea".providers]
 openfootball = ["Chelsea FC"]
 fpl = ["Chelsea"]
+football_data_uk = ["Chelsea"]
 
 [teams."coventry-city"]
 name = "Coventry City"
 [teams."coventry-city".providers]
 openfootball = ["Coventry City FC"]
 fpl = ["Coventry City"]
+football_data_uk = ["Coventry"]
 
 [teams."crystal-palace"]
 name = "Crystal Palace"
 [teams."crystal-palace".providers]
 openfootball = ["Crystal Palace", "Crystal Palace FC"]
 fpl = ["Crystal Palace"]
+football_data_uk = ["Crystal Palace"]
 
 [teams."everton"]
 name = "Everton"
 [teams."everton".providers]
 openfootball = ["Everton FC"]
 fpl = ["Everton"]
+football_data_uk = ["Everton"]
 
 [teams."fulham"]
 name = "Fulham"
 [teams."fulham".providers]
 openfootball = ["Fulham FC"]
 fpl = ["Fulham"]
+football_data_uk = ["Fulham"]
 
 [teams."huddersfield-town"]
 name = "Huddersfield Town"
@@ -106,18 +118,21 @@ name = "Hull City"
 [teams."hull-city".providers]
 openfootball = ["Hull City", "Hull City AFC"]
 fpl = ["Hull City"]
+football_data_uk = ["Hull"]
 
 [teams."ipswich-town"]
 name = "Ipswich Town"
 [teams."ipswich-town".providers]
 openfootball = ["Ipswich Town FC"]
 fpl = ["Ipswich Town"]
+football_data_uk = ["Ipswich"]
 
 [teams."leeds-united"]
 name = "Leeds United"
 [teams."leeds-united".providers]
 openfootball = ["Leeds United FC"]
 fpl = ["Leeds"]
+football_data_uk = ["Leeds"]
 
 [teams."leicester-city"]
 name = "Leicester City"
@@ -129,6 +144,7 @@ name = "Liverpool"
 [teams."liverpool".providers]
 openfootball = ["Liverpool FC"]
 fpl = ["Liverpool"]
+football_data_uk = ["Liverpool"]
 
 [teams."luton-town"]
 name = "Luton Town"
@@ -140,12 +156,14 @@ name = "Manchester City"
 [teams."manchester-city".providers]
 openfootball = ["Manchester City", "Manchester City FC"]
 fpl = ["Man City"]
+football_data_uk = ["Man City"]
 
 [teams."manchester-united"]
 name = "Manchester United"
 [teams."manchester-united".providers]
 openfootball = ["Manchester United", "Manchester United FC"]
 fpl = ["Man Utd"]
+football_data_uk = ["Man United"]
 
 [teams."middlesbrough"]
 name = "Middlesbrough"
@@ -157,6 +175,7 @@ name = "Newcastle United"
 [teams."newcastle-united".providers]
 openfootball = ["Newcastle United", "Newcastle United FC"]
 fpl = ["Newcastle"]
+football_data_uk = ["Newcastle"]
 
 [teams."norwich-city"]
 name = "Norwich City"
@@ -168,6 +187,7 @@ name = "Nottingham Forest"
 [teams."nottingham-forest".providers]
 openfootball = ["Nottingham Forest FC"]
 fpl = ["Nott'm Forest"]
+football_data_uk = ["Nott'm Forest"]
 
 [teams."queens-park-rangers"]
 name = "Queens Park Rangers"
@@ -199,6 +219,7 @@ name = "Sunderland"
 [teams."sunderland".providers]
 openfootball = ["Sunderland AFC"]
 fpl = ["Sunderland"]
+football_data_uk = ["Sunderland"]
 
 [teams."swansea-city"]
 name = "Swansea City"
@@ -210,6 +231,7 @@ name = "Tottenham Hotspur"
 [teams."tottenham-hotspur".providers]
 openfootball = ["Tottenham Hotspur", "Tottenham Hotspur FC"]
 fpl = ["Spurs"]
+football_data_uk = ["Tottenham"]
 
 [teams."watford"]
 name = "Watford"

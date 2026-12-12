@@ -186,7 +186,8 @@ def test_live_report_shows_upcoming_and_scorecard(aconn, world):
     resolve(aconn, "en.1", log=lambda s: None)
     md = render_markdown(gather(aconn, "en.1"), "en.1", "Europe/London")
     assert "| Matches scored |" in md and "0-2" in md
-    assert "1 by one source (FPL)" in md
+    assert "0 confirmed by two independent sources and 1 so far by one source only" in md
+    assert md.rstrip().endswith("| FPL |")
 
 
 def test_live_forecasts_work_inside_one_transaction(conn):

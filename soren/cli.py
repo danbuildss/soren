@@ -3,6 +3,7 @@
     soren db migrate
     soren ingest history --competition en.1 [--from 2010-11] [--to 2025-26] [--dry-run]
     soren ingest current --competition en.1
+    soren ingest confirm --competition en.1
     soren report coverage --competition en.1
     soren providers check
     soren forecast live --competition en.1
@@ -135,6 +136,32 @@ def cmd_ingest_current(args) -> int:
     return 0
 
 
+def cmd_ingest_confirm(args) -> int:
+    from soren.db.connection import connect
+    from soren.db.repository import record_request
+    from soren.identity import TeamRegistry
+    from soren.jobs.confirm_results import confirm_results
+    from soren.jobs.runs import job_run
+    from soren.providers import football_data_uk as fduk
+
+    comp = get_competition(args.competition)
+    registry = TeamRegistry.load(comp.code)
+    season = current_season()
+    url = get_settings().require_db()
+    with connect(url, autocommit=True) as runs_conn, connect(url) as conn:
+        try:
+            with job_run(runs_conn, f"confirm_results:{comp.code}", trigger=args.trigger,
+                         params={"season": season, "provider": fduk.PROVIDER}) as run:
+                client = fduk.make_client(
+                    _budget(fduk.PROVIDER, runs_conn),
+                    on_request=lambda r: record_request(runs_conn, run.id, r))
+                confirm_results(conn, client, comp, registry, season, summary=run.summary)
+        except JobAlreadyRunningError as e:
+            print(f"skipped: {e}")
+            return 3
+    return 0
+
+
 def cmd_report_coverage(args) -> int:
     from soren.db.connection import connect
     from soren.reports.coverage import confirmed_from_db, coverage_from_db, render_markdown
@@ -192,13 +219,14 @@ def cmd_providers_check(args) -> int:
                 season["note"] = "free plan cannot read current season; not used (D-010)"
     else:
         results["api_football"] = {"ok": False, "error": "API_FOOTBALL_KEY not set"}
-    # Candidate second results source (D-009): probed, nothing stored. A failure here is
-    # reported but does not fail the check while it is only a candidate.
+    # Second results source (D-009, chosen 2026-12-12). It only confirms results, so an
+    # outage is reported but does not fail the check (FPL remains the primary source).
     from soren.identity import TeamRegistry
     from soren.providers import football_data_uk as fduk
 
     attempt("football_data_uk", lambda: {
-        "candidate": "D-009", **fduk.check(current_season(), TeamRegistry.load(comp.code))})
+        "role": "second source (D-009)",
+        **fduk.check(current_season(), TeamRegistry.load(comp.code))})
     if results["football_data_uk"]["ok"] is False:
         results["football_data_uk"]["ok"] = None
     if settings.football_data_org_token:
@@ -411,6 +439,11 @@ def build_parser() -> argparse.ArgumentParser:
     cur.add_argument("--competition", default="en.1")
     cur.add_argument("--trigger", default="cli", choices=["cli", "manual", "schedule"])
     cur.set_defaults(fn=cmd_ingest_current)
+
+    cf = ing.add_parser("confirm", help="confirm results with football-data.co.uk (D-009)")
+    cf.add_argument("--competition", default="en.1")
+    cf.add_argument("--trigger", default="cli", choices=["cli", "manual", "schedule"])
+    cf.set_defaults(fn=cmd_ingest_confirm)
 
     rep = sub.add_parser("report").add_subparsers(dest="sub", required=True)
     c = rep.add_parser("coverage", help="write the dataset coverage report")

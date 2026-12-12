@@ -1,11 +1,10 @@
 # Status
 
-_Last updated: 2026-12-12 15:38 UTC_
+_Last updated: 2026-12-12 15:54 UTC_
 
-**Now:** Soren is live (Phase 3). Backend hardening (D-015) is built, and its pull
-request is open: health check, failure alerts by email, weekly backup with a tested
-restore, and a check on Supabase pausing. A free second results source (D-009) is being
-probed. The first unattended scheduled run is 22:47 UTC tonight.
+**Now:** Soren is live (Phase 3) and its backend is hardened (D-015). A second free
+results source, football-data.co.uk (D-009), is built, and its pull request is open. The
+first unattended scheduled run is 22:47 UTC tonight.
 
 ## Backend hardening (D-015): built, awaiting merge and first runs
 - `soren health` in `sync-current` and `backup`; alerts as GitHub issues (email).

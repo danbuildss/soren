@@ -304,8 +304,8 @@ def test_football_data_uk_probe_reads_csv_and_reports_unmapped_names(registry):
     assert seen == ["https://www.football-data.co.uk/mmz4281/2627/E0.csv"]
     assert r["results"] == 2 and r["teams"] == 3
     assert r["latest_result_date"] == "2026-12-20"
-    # no aliases are guessed: every name is reported until observed and mapped by hand
-    assert set(r["unmapped_team_names"]) == {"Arsenal", "Chelsea", "Mystery FC"}
+    # observed names are mapped; anything else is reported, never guessed
+    assert r["unmapped_team_names"] == ["Mystery FC"]
 
 
 def test_football_data_uk_rejects_unexpected_columns():

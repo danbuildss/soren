@@ -350,3 +350,61 @@ def mark_postponed(conn: psycopg.Connection, competition: str, season: int,
                  and away_team_id=%s and status in ('scheduled', 'result_unavailable')""",
             (competition, season, home, away)).rowcount
     return n
+
+
+def record_observations(conn: psycopg.Connection, records: list[MatchRecord], season: int,
+                        snapshot_id: int) -> tuple[int, list[DataQualityIssue]]:
+    """Store a confirming provider's results as observations ONLY.
+
+    Fixtures are matched by (season, home, away). The fixture row itself (status,
+    kickoff, score) is never changed: that stays with the primary source. A result for a
+    fixture Soren does not know is flagged, never created.
+    """
+    issues: list[DataQualityIssue] = []
+    if not records:
+        return 0, issues
+    ids = {
+        (r["home_team_id"], r["away_team_id"]): r["id"]
+        for r in conn.execute(
+            "select id, home_team_id, away_team_id from soren.fixtures "
+            "where competition_code=%s and season_id=%s",
+            (records[0].competition, season)).fetchall()
+    }
+    rows = []
+    for r in records:
+        fid = ids.get((r.home_team_id, r.away_team_id))
+        if fid is None:
+            issues.append(_issue(r, "unknown_fixture", IssueAction.FLAGGED,
+                                 f"{r.provider} has a result for {r.home_team_id} v "
+                                 f"{r.away_team_id}, which is not a known fixture"))
+            continue
+        rows.append((fid, r.provider, r.provider_key, snapshot_id, r.status.value,
+                     r.kickoff_utc, r.kickoff_date, r.home_goals, r.away_goals,
+                     r.home_goals_ht, r.away_goals_ht))
+    with conn.cursor() as cur:
+        cur.executemany(
+            """insert into soren.fixture_observations
+                 (fixture_id, provider, provider_key, snapshot_id, status, kickoff_utc,
+                  kickoff_date, home_goals, away_goals, home_goals_ht, away_goals_ht)
+               values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+               on conflict (fixture_id, provider, snapshot_id) do nothing""", rows)
+    return len(rows), issues
+
+
+def source_disagreements(conn: psycopg.Connection, competition: str, season: str) -> list[dict]:
+    """Finished fixtures where the latest scores of two providers differ."""
+    return conn.execute(
+        """with latest as (
+             select distinct on (o.fixture_id, o.provider) o.fixture_id, o.provider,
+                    o.home_goals, o.away_goals
+             from soren.fixture_observations o
+             join soren.fixtures f on f.id = o.fixture_id
+             join soren.seasons s on s.id = f.season_id
+             where f.competition_code=%s and s.label=%s and o.status='finished'
+             order by o.fixture_id, o.provider, o.observed_at desc, o.id desc)
+           select f.id, f.home_team_id, f.away_team_id, f.kickoff_date,
+                  jsonb_object_agg(l.provider, l.home_goals || '-' || l.away_goals) as scores
+           from latest l join soren.fixtures f on f.id = l.fixture_id
+           group by f.id
+           having count(distinct (l.home_goals, l.away_goals)) > 1
+           order by f.kickoff_date""", (competition, season)).fetchall()
