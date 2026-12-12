@@ -57,7 +57,15 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
   1.5 MB bootstrap payload is stored.
 - 91 tests passing.
 
-**Next:** Dan runs `sync-current`; check the two-source comparison.
+- First `sync-current` run (GitHub → Supabase): 380 fixtures, 140 finished, 0 missing
+  results. **Two-source check: 50 results compared (matchdays 1–5), 50 agree, 0 disagree.**
+- Bug of mine found in that log: FPL has no half-time scores, and its updates blanked 45
+  half-time scores from OpenFootball (5,717 → 5,672). Fixed: a provider that doesn't publish
+  a value can't erase it; each sync also restores erased half-times from stored observations.
+- Coverage report now names the source of each warning and counts results confirmed by two
+  sources (it previously showed OpenFootball's stale "90 missing" warning without context).
+
+**Next:** re-run `sync-current` to apply the half-time repair; then Phase 2 approval.
 
 ---
 

@@ -72,3 +72,26 @@ def test_fpl_sync_is_idempotent_and_stores_only_team_subset(conn, comp, registry
     assert [(r["resource"], r["retrieval_count"]) for r in snaps] == [
         ("fixtures:en.1:2026-27", 2), ("teams:en.1:2026-27", 2)]
     assert "elements" not in str(snaps[1]["payload"])
+
+
+def test_provider_without_halftime_never_erases_it(conn, comp, registry):
+    season = {"name": "t", "matches": [
+        m("Arsenal FC", "Chelsea FC", "2026-08-22", {"ft": [2, 1], "ht": [1, 0]}, rnd="Matchday 1")]}
+    ingest_history(conn, mock_client({season_url("2026-27", "en.1"): season}), comp, registry,
+                   ["2026-27"], as_of=AS_OF, log=lambda s: None)
+    run_fpl(conn, comp, registry, fixtures()[:1])
+    r = conn.execute("select home_goals_ht, away_goals_ht from soren.fixtures").fetchone()
+    assert (r["home_goals_ht"], r["away_goals_ht"]) == (1, 0)
+
+
+def test_erased_halftime_is_restored_from_observations(conn, comp, registry):
+    from soren.db.repository import confirmed_results, restore_halftime
+    season = {"name": "t", "matches": [
+        m("Arsenal FC", "Chelsea FC", "2026-08-22", {"ft": [2, 1], "ht": [1, 0]}, rnd="Matchday 1")]}
+    ingest_history(conn, mock_client({season_url("2026-27", "en.1"): season}), comp, registry,
+                   ["2026-27"], as_of=AS_OF, log=lambda s: None)
+    run_fpl(conn, comp, registry, fixtures()[:1])
+    conn.execute("update soren.fixtures set home_goals_ht=null, away_goals_ht=null")  # simulate old bug
+    assert restore_halftime(conn, "en.1", "2026-27") == 1
+    assert restore_halftime(conn, "en.1", "2026-27") == 0  # idempotent
+    assert confirmed_results(conn, "en.1") == 1

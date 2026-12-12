@@ -131,12 +131,13 @@ def cmd_ingest_current(args) -> int:
 
 def cmd_report_coverage(args) -> int:
     from soren.db.connection import connect
-    from soren.reports.coverage import coverage_from_db, render_markdown
+    from soren.reports.coverage import confirmed_from_db, coverage_from_db, render_markdown
 
     with connect(get_settings().require_db()) as conn:
         rows, issues = coverage_from_db(conn, args.competition)
-    md = render_markdown(args.competition, "the Soren database (OpenFootball source)", rows,
-                         issues)
+        confirmed = confirmed_from_db(conn, args.competition)
+    md = render_markdown(args.competition, "the Soren database (OpenFootball + FPL)", rows,
+                         issues, confirmed=confirmed)
     out = Path(args.out or ROOT / "reports" / f"dataset_coverage_{args.competition}.md")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(md)

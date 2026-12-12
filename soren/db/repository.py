@@ -131,6 +131,14 @@ def upsert_fixtures(conn: psycopg.Connection, records: list[MatchRecord], season
     for rec in records:
         new = _values(rec)
         old_row = existing.get((rec.home_team_id, rec.away_team_id))
+        if (old_row is not None and rec.home_goals_ht is None
+                and old_row["home_goals_ht"] is not None
+                and (old_row["home_goals"], old_row["away_goals"])
+                == (rec.home_goals, rec.away_goals)):
+            # This provider does not publish half-time scores; keep the one we have.
+            rec = rec.model_copy(update={"home_goals_ht": old_row["home_goals_ht"],
+                                         "away_goals_ht": old_row["away_goals_ht"]})
+            new = _values(rec)
         if old_row is None:
             inserts.append(rec)
             changes["inserted"] += 1
@@ -283,3 +291,44 @@ def cross_check_results(conn: psycopg.Connection, competition: str, season: str,
     ]
     return {"providers": [provider_a, provider_b], "compared": len(rows),
             "agree": len(rows) - len(disagree), "disagree": disagree}
+
+
+def restore_halftime(conn: psycopg.Connection, competition: str, season: str) -> int:
+    """Re-fill half-time scores erased by a provider that does not publish them, from the
+    latest observation that had one with the same full-time score. Idempotent."""
+    cur = conn.execute(
+        """with best as (
+             select distinct on (o.fixture_id) o.fixture_id, o.home_goals_ht, o.away_goals_ht,
+                    o.home_goals, o.away_goals
+             from soren.fixture_observations o
+             where o.home_goals_ht is not null
+             order by o.fixture_id, o.observed_at desc, o.id desc)
+           update soren.fixtures f
+              set home_goals_ht = b.home_goals_ht, away_goals_ht = b.away_goals_ht,
+                  updated_at = now()
+           from best b, soren.seasons s
+           where b.fixture_id = f.id and s.id = f.season_id
+             and f.competition_code = %s and s.label = %s
+             and f.status = 'finished' and f.home_goals_ht is null
+             and (b.home_goals, b.away_goals) = (f.home_goals, f.away_goals)""",
+        (competition, season),
+    )
+    return cur.rowcount
+
+
+def confirmed_results(conn: psycopg.Connection, competition: str) -> int:
+    """Finished fixtures whose final score at least two providers reported identically."""
+    row = conn.execute(
+        """with latest as (
+             select distinct on (o.fixture_id, o.provider) o.fixture_id, o.provider,
+                    o.home_goals, o.away_goals
+             from soren.fixture_observations o join soren.fixtures f on f.id = o.fixture_id
+             where f.competition_code = %s and o.status = 'finished'
+             order by o.fixture_id, o.provider, o.observed_at desc, o.id desc)
+           select count(*) as n from (
+             select l.fixture_id from latest l join soren.fixtures f on f.id = l.fixture_id
+             where (l.home_goals, l.away_goals) = (f.home_goals, f.away_goals)
+             group by l.fixture_id having count(distinct l.provider) >= 2) x""",
+        (competition,),
+    ).fetchone()
+    return int(row["n"])

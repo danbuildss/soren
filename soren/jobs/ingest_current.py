@@ -40,14 +40,18 @@ def ingest_current(conn: psycopg.Connection, client: ProviderClient, comp: Compe
         sid = repo.season_id(conn, comp.code, season)
         changes, extra = repo.upsert_fixtures(conn, parsed.matches, sid, snap)
         repo.record_issues(conn, parsed.issues + extra, snap)
+        restored = repo.restore_halftime(conn, comp.code, season)
     check = repo.cross_check_results(conn, comp.code, season, fpl.PROVIDER, "openfootball")
     summary.update({
         "season": season, "snapshot_id": snap, "changes": dict(changes),
+        "halftime_restored": restored,
         "parsed": season_summary(parsed), "cross_check": check,
         "synced_at": datetime.now(UTC).isoformat(),
     })
     log(f"{season}: {len(parsed.matches)} fixtures from FPL ({dict(changes)}), "
         f"{len(parsed.issues) + len(extra)} data-quality issues")
+    if restored:
+        log(f"restored {restored} half-time scores from earlier observations")
     log(f"cross-check FPL vs OpenFootball: {check['compared']} results compared, "
         f"{check['agree']} agree, {len(check['disagree'])} disagree")
     for d in check["disagree"]:

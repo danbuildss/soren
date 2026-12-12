@@ -23,15 +23,22 @@ def coverage_from_db(conn: psycopg.Connection, competition: str) -> tuple[list[d
         (competition,),
     ).fetchall()
     issues = conn.execute(
-        """select season, code, action, count(*) as n, min(detail) as example
+        """select season, provider, code, action, count(*) as n, min(detail) as example
            from soren.data_quality_issues where competition = %s
-             and snapshot_id in (  -- latest snapshot per season only
-               select distinct on (resource) id from soren.source_snapshots
-               where resource like %s order by resource, last_retrieved_at desc)
-           group by season, code, action order by season, code""",
-        (competition, f"season:{competition}:%"),
+             and snapshot_id in (  -- latest snapshot per provider and resource only
+               select distinct on (provider, resource) id from soren.source_snapshots
+               where resource like %s or resource like %s
+               order by provider, resource, last_retrieved_at desc)
+           group by season, provider, code, action order by season, provider, code""",
+        (competition, f"season:{competition}:%", f"fixtures:{competition}:%"),
     ).fetchall()
     return seasons, issues
+
+
+def confirmed_from_db(conn: psycopg.Connection, competition: str) -> int:
+    from soren.db.repository import confirmed_results
+
+    return confirmed_results(conn, competition)
 
 
 def coverage_from_summary(summary: dict) -> tuple[list[dict], list[dict]]:
@@ -55,7 +62,7 @@ def coverage_from_summary(summary: dict) -> tuple[list[dict], list[dict]]:
 
 
 def render_markdown(competition: str, source: str, rows: list[dict], issues: list[dict],
-                    generated_at: datetime | None = None) -> str:
+                    generated_at: datetime | None = None, confirmed: int | None = None) -> str:
     generated_at = generated_at or datetime.now(UTC)
     tot = {c: sum(int(r[c]) for r in rows) for c in COLUMNS[1:7]}
     out = [
@@ -65,9 +72,12 @@ def render_markdown(competition: str, source: str, rows: list[dict], issues: lis
         "This file is produced by `soren report coverage`; do not edit by hand._",
         "",
         f"- Seasons: **{len(rows)}**",
-        f"- Fixtures: **{tot['fixtures']}** — finished (score from source, not yet "
-        f"cross-verified): **{tot['finished']}**, scheduled: {tot['scheduled']}, "
+        f"- Fixtures: **{tot['fixtures']}** — finished: **{tot['finished']}**, "
+        f"scheduled: {tot['scheduled']}, "
         f"kickoff passed but no result at source: {tot['result_unavailable']}",
+        (f"- Results confirmed by two independent sources: **{confirmed}** of "
+         f"{tot['finished']} (the rest come from one source)" if confirmed is not None
+         else "- Results confirmed by two sources: not computed (dry run)"),
         f"- Half-time score present: {tot['with_ht']} of {tot['finished']} finished",
         f"- Kickoff time present: {tot['with_time']} of {tot['fixtures']}",
         "",
@@ -80,8 +90,10 @@ def render_markdown(competition: str, source: str, rows: list[dict], issues: lis
     if not issues:
         out.append("None recorded.")
     else:
-        out += ["| season | code | action | count | example |", "|---|---|---|---|---|"]
+        out += ["| season | source | code | action | count | example |",
+                "|---|---|---|---|---|---|"]
         for i in issues:
             ex = (i.get("example") or "").replace("|", "\\|")
-            out.append(f"| {i['season']} | {i['code']} | {i['action']} | {i['n']} | {ex} |")
+            out.append(f"| {i['season']} | {i.get('provider', '')} | {i['code']} | "
+                       f"{i['action']} | {i['n']} | {ex} |")
     return "\n".join(out) + "\n"
