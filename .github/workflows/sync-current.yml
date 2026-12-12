@@ -1,0 +1,37 @@
+# Current-season fixtures and results from the free FPL feed (D-011).
+name: sync-current
+on:
+  schedule:
+    - cron: "17 7 * * *"    # every morning 07:17 UTC (overnight results)
+    - cron: "47 22 * * *"   # every evening 22:47 UTC (same-day results)
+  workflow_dispatch:
+
+concurrency:
+  group: sync-current
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUNBUFFERED: "1"
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv venv --allow-existing && uv pip install -e .
+      - name: Sync current season
+        env:
+          TRIGGER: ${{ github.event_name == 'schedule' && 'schedule' || 'manual' }}
+        run: uv run soren ingest current --competition en.1 --trigger "$TRIGGER"
+      - run: uv run soren report coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dataset-coverage
+          path: reports/dataset_coverage_en.1.md

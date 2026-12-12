@@ -1,7 +1,8 @@
 """Soren command line — the manual fallback for every critical operation.
 
     soren db migrate
-    soren ingest history --competition en.1 [--from 2010-11] [--to 2026-27] [--dry-run]
+    soren ingest history --competition en.1 [--from 2010-11] [--to 2025-26] [--dry-run]
+    soren ingest current --competition en.1
     soren report coverage --competition en.1
     soren providers check
     soren status
@@ -51,7 +52,7 @@ def cmd_ingest_history(args) -> int:
     comp = get_competition(args.competition)
     registry = TeamRegistry.load(comp.code)
     seasons = of.seasons_between(args.from_season or comp.history_from,
-                                 args.to_season or current_season())
+                                 args.to_season or previous_season())
     settings = get_settings()
 
     if args.dry_run:
@@ -89,6 +90,39 @@ def cmd_ingest_history(args) -> int:
                     on_request=lambda r: record_request(runs_conn, run.id, r),
                 )
                 ingest_history(conn, client, comp, registry, seasons, summary=run.summary)
+        except JobAlreadyRunningError as e:
+            print(f"skipped: {e}")
+            return 3
+    return 0
+
+
+def previous_season(today: date | None = None) -> str:
+    y = int(current_season(today)[:4]) - 1
+    return f"{y}-{(y + 1) % 100:02d}"
+
+
+def cmd_ingest_current(args) -> int:
+    from soren.db.connection import connect
+    from soren.db.repository import record_request
+    from soren.identity import TeamRegistry
+    from soren.jobs.ingest_current import ingest_current
+    from soren.jobs.runs import job_run
+    from soren.providers import fpl
+
+    comp = get_competition(args.competition)
+    if "fpl" not in comp.providers:
+        raise SorenError(f"{comp.code} has no FPL feed configured")
+    registry = TeamRegistry.load(comp.code)
+    season = current_season()
+    url = get_settings().require_db()
+    with connect(url, autocommit=True) as runs_conn, connect(url) as conn:
+        try:
+            with job_run(runs_conn, f"ingest_current:{comp.code}", trigger=args.trigger,
+                         params={"season": season, "provider": "fpl"}) as run:
+                client = fpl.make_client(
+                    _budget(fpl.PROVIDER, runs_conn),
+                    on_request=lambda r: record_request(runs_conn, run.id, r))
+                ingest_current(conn, client, comp, registry, season, summary=run.summary)
         except JobAlreadyRunningError as e:
             print(f"skipped: {e}")
             return 3
@@ -194,6 +228,11 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--dry-run", action="store_true", help="fetch and validate; store nothing")
     h.add_argument("--trigger", default="cli", choices=["cli", "manual", "schedule"])
     h.set_defaults(fn=cmd_ingest_history)
+
+    cur = ing.add_parser("current", help="sync the current season from the FPL feed")
+    cur.add_argument("--competition", default="en.1")
+    cur.add_argument("--trigger", default="cli", choices=["cli", "manual", "schedule"])
+    cur.set_defaults(fn=cmd_ingest_current)
 
     rep = sub.add_parser("report").add_subparsers(dest="sub", required=True)
     c = rep.add_parser("coverage", help="write the dataset coverage report")

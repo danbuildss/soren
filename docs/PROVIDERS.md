@@ -3,8 +3,9 @@
 | Provider | Role | Access | Licence / terms | Verified |
 |---|---|---|---|---|
 | OpenFootball (`football.json`) | Historical results (training) | Public raw files, no key | CC0 1.0 | ✅ 2026-12-12 — 17 EPL seasons downloaded |
-| API-Football (API-Sports v3) | Live fixtures, results, standings, injuries, lineups | Key in `x-apisports-key` header | Commercial plans | ❌ Not yet — no key; check with `providers-check` |
-| Football-Data.org v4 | Independent check of fixtures and scores | Token in `X-Auth-Token` header | Free tier (10 req/min per its site) | ❌ Not yet |
+| API-Football (API-Sports v3) | ~~Live data~~ — not used (D-010) | Key in `x-apisports-key` header | Commercial plans | ✅ key works 2026-12-12, but Free plan refuses the current season |
+| Football-Data.org v4 | Independent check of fixtures and scores | Token in `X-Auth-Token` header | Free tier (10 req/min per its site) | ⏸ Paused — browser safety warning at sign-up (D-009) |
+| Fantasy Premier League feed | **Current-season fixtures and results (D-011)** | Public, no key | Undocumented; re-check terms before commercial use | ✅ 2026-12-12 — 380 fixtures, 140 finished with scores |
 | Polymarket (Gamma/CLOB) | Optional market comparison, read-only | Public | — | Phase 7 |
 
 ## OpenFootball
@@ -22,4 +23,14 @@
 ## Football-Data.org
 - Base URL `https://api.football-data.org/v4`; EPL code `PL` (to confirm live).
 
-_To be completed in Phase 1b with live results from `providers-check`._
+## Fantasy Premier League feed (current season)
+- `https://fantasy.premierleague.com/api/bootstrap-static/` (teams) and `/api/fixtures/`.
+- Kickoff times are UTC. Only `finished: true` with integer scores is a result; live and
+  provisional scores are ignored.
+- Team ids change every season, so teams are mapped by **name** (`fpl` aliases in
+  `config/teams/en.1.toml`). Only the teams part of bootstrap-static is stored (~1.5 MB of
+  player data is not).
+- If the feed rolls over to a new season, dates fall outside the season window and the sync
+  stops with an error instead of mixing seasons.
+- Synced by the `sync-current` workflow twice a day.
+

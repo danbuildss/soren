@@ -38,8 +38,9 @@
 - [ ] Evaluation report (≥300 held-out matches), `docs/EVALUATION.md`
 
 ## Phase 3 — Live data & live forecasts
-- [ ] API-Football fixtures + results sync (fills Matchdays 6–14)
-- [ ] Football-Data.org cross-check of scores
+- [x] Current-season fixtures + results sync — **free FPL feed instead of API-Football (D-010/D-011)**; brought forward 2026-12-12
+- [x] First two-source result check (FPL vs OpenFootball, matchdays 1–5)
+- [ ] Second free source for checking scores (D-009)
 - [ ] Result resolution incl. postponed/abandoned/cancelled
 - [ ] Abstention rules (stale/incomplete data)
 - [ ] Live forecast publication before kickoff

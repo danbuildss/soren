@@ -1,0 +1,55 @@
+"""Current-season sync from the FPL feed (D-011) + cross-check against other providers."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from datetime import UTC, datetime
+
+import psycopg
+
+from soren.config import Competition
+from soren.db import repository as repo
+from soren.http import ProviderClient, Response
+from soren.identity import TeamRegistry
+from soren.jobs.ingest_history import season_summary
+from soren.providers import fpl
+
+
+def ingest_current(conn: psycopg.Connection, client: ProviderClient, comp: Competition,
+                   registry: TeamRegistry, season: str, *, as_of: datetime | None = None,
+                   summary: dict | None = None, log: Callable[[str], None] = print) -> dict:
+    summary = summary if summary is not None else {}
+    boot_resp = client.get("/bootstrap-static/")
+    fx_resp = client.get("/fixtures/")
+    teams = fpl.teams_subset(boot_resp.json())
+    fixtures = fx_resp.json()
+    as_of = as_of or fx_resp.retrieved_at
+    parsed = fpl.parse_fixtures(teams, fixtures, competition=comp.code, season=season,
+                                registry=registry, timezone=comp.timezone, as_of=as_of)
+    # Keep only the teams part of bootstrap-static (see fpl.teams_subset).
+    teams_body = json.dumps(teams, sort_keys=True).encode()
+    teams_resp = Response(boot_resp.status, teams_body, boot_resp.headers, boot_resp.url,
+                          boot_resp.retrieved_at)
+    with conn.transaction():
+        repo.sync_reference(conn, comp, registry)
+    with conn.transaction():
+        repo.store_snapshot(conn, fpl.PROVIDER, f"teams:{comp.code}:{season}", teams_resp, teams)
+        snap = repo.store_snapshot(conn, fpl.PROVIDER, f"fixtures:{comp.code}:{season}",
+                                   fx_resp, fixtures)
+        sid = repo.season_id(conn, comp.code, season)
+        changes, extra = repo.upsert_fixtures(conn, parsed.matches, sid, snap)
+        repo.record_issues(conn, parsed.issues + extra, snap)
+    check = repo.cross_check_results(conn, comp.code, season, fpl.PROVIDER, "openfootball")
+    summary.update({
+        "season": season, "snapshot_id": snap, "changes": dict(changes),
+        "parsed": season_summary(parsed), "cross_check": check,
+        "synced_at": datetime.now(UTC).isoformat(),
+    })
+    log(f"{season}: {len(parsed.matches)} fixtures from FPL ({dict(changes)}), "
+        f"{len(parsed.issues) + len(extra)} data-quality issues")
+    log(f"cross-check FPL vs OpenFootball: {check['compared']} results compared, "
+        f"{check['agree']} agree, {len(check['disagree'])} disagree")
+    for d in check["disagree"]:
+        log(f"  DISAGREE {d}")
+    return summary

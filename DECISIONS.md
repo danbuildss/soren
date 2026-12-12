@@ -81,7 +81,8 @@ propose paid plans; look for free, reliable alternatives first and say plainly w
 exists. (The $30/month cap in the brief does not apply until this is revisited.)
 
 ## D-011 — Current-season data from the official FPL feed
-Status: Proposed
+Status: **Approved by Dan (2026-12-12, in chat)** — verified live the same day: 20 teams,
+380 fixtures, 140 finished with scores (gameweeks 1–14).
 Fantasy Premier League's public feed (official Premier League game backend): free, no key,
 no sign-up; all current-season fixtures, UTC kickoff times and final scores. Caveats: not a
 formally documented API (validated defensively), terms to re-check before any commercial

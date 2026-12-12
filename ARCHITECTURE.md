@@ -32,7 +32,8 @@ separately and may only affect probabilities as an evaluated experimental varian
 | Layer | Module | State |
 |---|---|---|
 | 1 Data engine | `soren/providers/openfootball.py`, `identity.py`, `http.py`, `jobs/ingest_history.py` | **Built (Phase 1)** — historical pipeline live-tested |
-| 1 Data engine | `providers/api_football.py`, `providers/football_data.py` | Access check only (Phase 1b); data endpoints in Phase 3 |
+| 1 Data engine | `providers/fpl.py`, `jobs/ingest_current.py` | **Built** — current season from the free FPL feed (D-011), cross-checked against OpenFootball |
+| 1 Data engine | `providers/api_football.py`, `providers/football_data.py` | Access check only; not used for live data (D-010) |
 | 2 Quant engine | `soren/models/` | Phase 2 |
 | 3–4 Research/verification | `soren/research/` | Phase 4 |
 | 5 Memory | `migrations/0001-0003` | **Built** — foundation + ledger with DB-enforced immutability |

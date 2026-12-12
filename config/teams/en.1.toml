@@ -3,22 +3,26 @@
 # Provider names are matched EXACTLY. An unknown name stops ingestion with an error;
 # Soren never guesses a team by fuzzy matching.
 # openfootball aliases: every name observed in football.json en.1, seasons 2010-11..2026-27.
-# api_football ids / football_data_org ids are filled in Phase 1b after live verification.
+# fpl aliases: team names observed in the Fantasy Premier League feed, 2026-12-12 (2026-27).
+# FPL team ids change every season, so Soren maps FPL teams by name, never by id.
 
 [teams."afc-bournemouth"]
 name = "AFC Bournemouth"
 [teams."afc-bournemouth".providers]
 openfootball = ["AFC Bournemouth"]
+fpl = ["Bournemouth"]
 
 [teams."arsenal"]
 name = "Arsenal"
 [teams."arsenal".providers]
 openfootball = ["Arsenal FC"]
+fpl = ["Arsenal"]
 
 [teams."aston-villa"]
 name = "Aston Villa"
 [teams."aston-villa".providers]
 openfootball = ["Aston Villa", "Aston Villa FC"]
+fpl = ["Aston Villa"]
 
 [teams."birmingham-city"]
 name = "Birmingham City"
@@ -44,11 +48,13 @@ openfootball = ["Bolton Wanderers"]
 name = "Brentford"
 [teams."brentford".providers]
 openfootball = ["Brentford FC"]
+fpl = ["Brentford"]
 
 [teams."brighton-hove-albion"]
 name = "Brighton & Hove Albion"
 [teams."brighton-hove-albion".providers]
 openfootball = ["Brighton & Hove Albion", "Brighton & Hove Albion FC"]
+fpl = ["Brighton"]
 
 [teams."burnley"]
 name = "Burnley"
@@ -64,26 +70,31 @@ openfootball = ["Cardiff City"]
 name = "Chelsea"
 [teams."chelsea".providers]
 openfootball = ["Chelsea FC"]
+fpl = ["Chelsea"]
 
 [teams."coventry-city"]
 name = "Coventry City"
 [teams."coventry-city".providers]
 openfootball = ["Coventry City FC"]
+fpl = ["Coventry City"]
 
 [teams."crystal-palace"]
 name = "Crystal Palace"
 [teams."crystal-palace".providers]
 openfootball = ["Crystal Palace", "Crystal Palace FC"]
+fpl = ["Crystal Palace"]
 
 [teams."everton"]
 name = "Everton"
 [teams."everton".providers]
 openfootball = ["Everton FC"]
+fpl = ["Everton"]
 
 [teams."fulham"]
 name = "Fulham"
 [teams."fulham".providers]
 openfootball = ["Fulham FC"]
+fpl = ["Fulham"]
 
 [teams."huddersfield-town"]
 name = "Huddersfield Town"
@@ -94,16 +105,19 @@ openfootball = ["Huddersfield Town"]
 name = "Hull City"
 [teams."hull-city".providers]
 openfootball = ["Hull City", "Hull City AFC"]
+fpl = ["Hull City"]
 
 [teams."ipswich-town"]
 name = "Ipswich Town"
 [teams."ipswich-town".providers]
 openfootball = ["Ipswich Town FC"]
+fpl = ["Ipswich Town"]
 
 [teams."leeds-united"]
 name = "Leeds United"
 [teams."leeds-united".providers]
 openfootball = ["Leeds United FC"]
+fpl = ["Leeds"]
 
 [teams."leicester-city"]
 name = "Leicester City"
@@ -114,6 +128,7 @@ openfootball = ["Leicester City", "Leicester City FC"]
 name = "Liverpool"
 [teams."liverpool".providers]
 openfootball = ["Liverpool FC"]
+fpl = ["Liverpool"]
 
 [teams."luton-town"]
 name = "Luton Town"
@@ -124,11 +139,13 @@ openfootball = ["Luton Town FC"]
 name = "Manchester City"
 [teams."manchester-city".providers]
 openfootball = ["Manchester City", "Manchester City FC"]
+fpl = ["Man City"]
 
 [teams."manchester-united"]
 name = "Manchester United"
 [teams."manchester-united".providers]
 openfootball = ["Manchester United", "Manchester United FC"]
+fpl = ["Man Utd"]
 
 [teams."middlesbrough"]
 name = "Middlesbrough"
@@ -139,6 +156,7 @@ openfootball = ["Middlesbrough FC"]
 name = "Newcastle United"
 [teams."newcastle-united".providers]
 openfootball = ["Newcastle United", "Newcastle United FC"]
+fpl = ["Newcastle"]
 
 [teams."norwich-city"]
 name = "Norwich City"
@@ -149,6 +167,7 @@ openfootball = ["Norwich City", "Norwich City FC"]
 name = "Nottingham Forest"
 [teams."nottingham-forest".providers]
 openfootball = ["Nottingham Forest FC"]
+fpl = ["Nott'm Forest"]
 
 [teams."queens-park-rangers"]
 name = "Queens Park Rangers"
@@ -179,6 +198,7 @@ openfootball = ["Stoke City"]
 name = "Sunderland"
 [teams."sunderland".providers]
 openfootball = ["Sunderland AFC"]
+fpl = ["Sunderland"]
 
 [teams."swansea-city"]
 name = "Swansea City"
@@ -189,6 +209,7 @@ openfootball = ["Swansea City"]
 name = "Tottenham Hotspur"
 [teams."tottenham-hotspur".providers]
 openfootball = ["Tottenham Hotspur", "Tottenham Hotspur FC"]
+fpl = ["Spurs"]
 
 [teams."watford"]
 name = "Watford"

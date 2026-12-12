@@ -60,9 +60,10 @@ with API-Football). See D-008.
 
 ## Phase 3 — Live data & live forecasts
 **Goal:** Soren knows what is happening this season and forecasts upcoming matches.
-- API-Football: fixtures, results, standings (fills the 90 missing results), later
-  injuries and lineups.
-- Football-Data.org: second opinion on fixtures and final scores.
+- ✅ Current-season fixtures and results from the free FPL feed (D-010/D-011) — built
+  early on 12 Dec; fills the 90 missing results.
+- Second free source for checking scores (D-009); injuries/lineups from a free source or
+  the research agents.
 - Results resolution: finished / postponed / abandoned / cancelled.
 - Live forecasts stored before kickoff; abstain when data is stale or incomplete (D-003).
 - **Exit check:** forecasts for the next matchday stored before kickoff; last matchday

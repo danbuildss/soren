@@ -48,7 +48,16 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
   fixtures/results (free, no key, no sign-up) — D-011. Added to `providers-check` so it
   is verified from GitHub (the build sandbox cannot reach it).
 
-**Next:** Dan runs `providers-check`; if FPL answers, build the current-season importer.
+- `providers-check` verified the FPL feed live: 20 teams, 380 fixtures, 140 finished with
+  scores (gameweeks 1–14), next kickoff 2026-12-12 15:00 UTC.
+- Dan approved D-011 → built `soren ingest current` + `sync-current` workflow (twice a day).
+  It refines OpenFootball's 2026-27 rows (UTC kickoffs, the 90 missing results) and compares
+  every result both sources have. `ingest history` now defaults to the last completed season.
+- FPL team names mapped by name (ids change each season); only the teams part of the
+  1.5 MB bootstrap payload is stored.
+- 91 tests passing.
+
+**Next:** Dan runs `sync-current`; check the two-source comparison.
 
 ---
 

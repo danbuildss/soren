@@ -15,3 +15,4 @@ history_from = "2010-11"
 openfootball = "en.1"           # file name in openfootball/football.json/<season>/
 api_football = 39               # API-Football league id (to be verified live in Phase 1b)
 football_data_org = "PL"        # Football-Data.org competition code (to be verified live)
+fpl = "current"                 # Fantasy Premier League feed: current EPL season only (D-011)

@@ -252,3 +252,34 @@ def requests_today(conn: psycopg.Connection, provider: str, now: datetime | None
         (provider, now),
     ).fetchone()
     return int(row["n"])
+
+
+def cross_check_results(conn: psycopg.Connection, competition: str, season: str,
+                        provider_a: str, provider_b: str) -> dict:
+    """Compare the latest finished score each provider reported for the same fixtures."""
+    rows = conn.execute(
+        """with latest as (
+             select distinct on (o.fixture_id, o.provider)
+                    o.fixture_id, o.provider, o.home_goals, o.away_goals
+             from soren.fixture_observations o
+             join soren.fixtures f on f.id = o.fixture_id
+             join soren.seasons s on s.id = f.season_id
+             where f.competition_code = %s and s.label = %s and o.status = 'finished'
+               and o.provider in (%s, %s)
+             order by o.fixture_id, o.provider, o.observed_at desc, o.id desc)
+           select f.home_team_id, f.away_team_id, f.kickoff_date,
+                  a.home_goals ah, a.away_goals aa, b.home_goals bh, b.away_goals ba
+           from latest a join latest b on a.fixture_id = b.fixture_id
+           join soren.fixtures f on f.id = a.fixture_id
+           where a.provider = %s and b.provider = %s
+           order by f.kickoff_date""",
+        (competition, season, provider_a, provider_b, provider_a, provider_b),
+    ).fetchall()
+    disagree = [
+        {"fixture": f"{r['home_team_id']} v {r['away_team_id']}",
+         "date": r["kickoff_date"].isoformat(),
+         provider_a: f"{r['ah']}-{r['aa']}", provider_b: f"{r['bh']}-{r['ba']}"}
+        for r in rows if (r["ah"], r["aa"]) != (r["bh"], r["ba"])
+    ]
+    return {"providers": [provider_a, provider_b], "compared": len(rows),
+            "agree": len(rows) - len(disagree), "disagree": disagree}
