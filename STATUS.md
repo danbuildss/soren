@@ -1,9 +1,18 @@
 # Status
 
-_Last updated: 2026-12-12 15:07 UTC_
+_Last updated: 2026-12-12 15:25 UTC_
 
-**Now:** Phase 2 is complete and merged. The first real backtest ran on Supabase.
-Next is Phase 3 (live forecasts), which needs Dan's approval as a new decision.
+**Now:** Phase 3 (live forecasts and automatic scoring) is built and tested, and its pull
+request is open. After the merge, the twice-daily `sync-current` run will download
+results, score finished matches and store forecasts for the next 7 days.
+
+## Phase 3 — Live data & live forecasts: built, awaiting first real run
+- Live forecasts are stored before kickoff, with revisions only on new inputs.
+- Stale data leads to abstention. Postponements are handled.
+- Resolutions and scores are append-only, and corrections supersede.
+- `reports/live_en.1.md` shows upcoming chances and the scorecard.
+- Open: a second free results source (D-009). Results are labelled single-source until
+  then.
 
 ## Phase 2 — Statistical engine & backtest: done
 - Models: league-frequency, Elo (own) and Dixon-Coles (penaltyblog).

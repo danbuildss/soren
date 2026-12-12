@@ -55,3 +55,25 @@ reported for each model. The run fails if the common set has fewer than 300 matc
 
 The latest report is `reports/evaluation_en.1.md`; its numbers are only valid with the
 generation date printed at its top.
+
+## Live forecasts and scoring (Phase 3, D-014)
+
+The `sync-current` workflow runs twice a day (07:17 and 22:47 UTC). Each run:
+1. downloads this season's fixtures and results from FPL;
+2. **resolves** finished matches that have live forecasts, records which providers
+   reported the score, and **scores** the last forecast revision of each model with the
+   same RPS, Brier and log loss as the backtest;
+3. **forecasts** every match in the next 7 days with the three backtested models (the
+   same model versions);
+4. writes `reports/live_en.1.md`, with upcoming chances and the scorecard so far.
+
+Ledger rules:
+- The database stamps every live forecast and rejects any made at or after kickoff.
+- A new revision is stored only when the inputs change: new results, a moved kickoff or
+  a different abstention.
+- Abstentions are stored too, so coverage is honest.
+
+Soren abstains when the data is stale: the last FPL download is over 36 hours old, or a
+match that kicked off over 6 hours ago still has no result. Postponed matches are not
+scored until they are played. A corrected score adds a new resolution, never an edit.
+Results confirmed by one source only are labelled as such (D-009).

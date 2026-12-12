@@ -5,6 +5,9 @@
     soren ingest current --competition en.1
     soren report coverage --competition en.1
     soren providers check
+    soren forecast live --competition en.1
+    soren resolve --competition en.1
+    soren report live --competition en.1
     soren backtest run --competition en.1 [--from 2014-15] [--to 2025-26] [--store]
     soren status
 """
@@ -205,9 +208,6 @@ def cmd_backtest_run(args) -> int:
     from soren.evaluation.backtest import run_backtest
     from soren.evaluation.data import load_finished
     from soren.jobs.runs import job_run
-    from soren.models.dixon_coles import DixonColes
-    from soren.models.elo import Elo
-    from soren.models.frequency import LeagueFrequency
     from soren.providers.openfootball import seasons_between
     from soren.reports.evaluation import render_markdown, summarise
 
@@ -215,7 +215,7 @@ def cmd_backtest_run(args) -> int:
     url = get_settings().require_db()
     seasons = seasons_between(args.from_season, args.to_season or current_season())
     # The baseline must come first: other models are compared against it.
-    models = [LeagueFrequency(), Elo(), DixonColes()]
+    models = _default_models()
     with connect(url, autocommit=True) as runs_conn, connect(url) as conn:
         try:
             with job_run(runs_conn, f"backtest:{comp.code}", trigger=args.trigger,
@@ -247,6 +247,69 @@ def cmd_backtest_run(args) -> int:
         print(f"error: only {s['common_subset']} matches in the common set; "
               f"need at least {args.min_matches}", file=sys.stderr)
         return 1
+    return 0
+
+
+def _default_models():
+    from soren.models.dixon_coles import DixonColes
+    from soren.models.elo import Elo
+    from soren.models.frequency import LeagueFrequency
+
+    # Same versions as the backtest: only evaluated models forecast live.
+    return [LeagueFrequency(), Elo(), DixonColes()]
+
+
+def cmd_forecast_live(args) -> int:
+    from datetime import timedelta
+
+    from soren.db.connection import connect
+    from soren.jobs.runs import job_run
+    from soren.live.forecast import run_live_forecasts
+
+    comp = get_competition(args.competition)
+    url = get_settings().require_db()
+    with connect(url, autocommit=True) as runs_conn, connect(url) as conn:
+        try:
+            with job_run(runs_conn, f"forecast_live:{comp.code}", trigger=args.trigger,
+                         params={"days": args.days}) as run:
+                run.summary.update(run_live_forecasts(
+                    conn, comp.code, current_season(), _default_models(),
+                    horizon=timedelta(days=args.days)))
+        except JobAlreadyRunningError as e:
+            print(f"skipped: {e}")
+            return 3
+    return 0
+
+
+def cmd_resolve(args) -> int:
+    from soren.db.connection import connect
+    from soren.jobs.runs import job_run
+    from soren.live.resolve import resolve
+
+    comp = get_competition(args.competition)
+    url = get_settings().require_db()
+    with connect(url, autocommit=True) as runs_conn, connect(url) as conn:
+        try:
+            with job_run(runs_conn, f"resolve:{comp.code}", trigger=args.trigger) as run:
+                run.summary.update(resolve(conn, comp.code))
+        except JobAlreadyRunningError as e:
+            print(f"skipped: {e}")
+            return 3
+    return 0
+
+
+def cmd_report_live(args) -> int:
+    from soren.db.connection import connect
+    from soren.reports.live import gather, render_markdown
+
+    comp = get_competition(args.competition)
+    with connect(get_settings().require_db()) as conn:
+        md = render_markdown(gather(conn, comp.code), comp.code, comp.timezone)
+    out = Path(args.out or ROOT / "reports" / f"live_{comp.code}.md")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(md)
+    print(md)
+    print(f"written to {out}")
     return 0
 
 
@@ -291,6 +354,23 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--competition", default="en.1")
     c.add_argument("--out")
     c.set_defaults(fn=cmd_report_coverage)
+
+    lv = rep.add_parser("live", help="upcoming live forecasts + scorecard")
+    lv.add_argument("--competition", default="en.1")
+    lv.add_argument("--out")
+    lv.set_defaults(fn=cmd_report_live)
+
+    fc = sub.add_parser("forecast").add_subparsers(dest="sub", required=True)
+    fl = fc.add_parser("live", help="store live forecasts for the coming days")
+    fl.add_argument("--competition", default="en.1")
+    fl.add_argument("--days", type=int, default=7)
+    fl.add_argument("--trigger", default="cli", choices=["cli", "manual", "schedule"])
+    fl.set_defaults(fn=cmd_forecast_live)
+
+    rs = sub.add_parser("resolve", help="resolve finished matches and score live forecasts")
+    rs.add_argument("--competition", default="en.1")
+    rs.add_argument("--trigger", default="cli", choices=["cli", "manual", "schedule"])
+    rs.set_defaults(fn=cmd_resolve)
 
     prov = sub.add_parser("providers").add_subparsers(dest="sub", required=True)
     pc = prov.add_parser("check", help="verify access to each data provider")

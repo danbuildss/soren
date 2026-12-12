@@ -332,3 +332,21 @@ def confirmed_results(conn: psycopg.Connection, competition: str) -> int:
         (competition,),
     ).fetchone()
     return int(row["n"])
+
+
+def mark_postponed(conn: psycopg.Connection, competition: str, season: int,
+                   pairs: list[tuple[str, str]]) -> int:
+    """A provider dropped these fixtures' kickoff times (FPL's sign of a postponement).
+
+    Stored fixtures that have not been played are marked 'postponed' so they are neither
+    forecast nor expected to have a result. When the provider gives a new date, the next
+    upsert sets them back to 'scheduled'. Finished results are never touched.
+    """
+    n = 0
+    for home, away in pairs:
+        n += conn.execute(
+            """update soren.fixtures set status='postponed', updated_at=now()
+               where competition_code=%s and season_id=%s and home_team_id=%s
+                 and away_team_id=%s and status in ('scheduled', 'result_unavailable')""",
+            (competition, season, home, away)).rowcount
+    return n
