@@ -10,6 +10,7 @@ from soren.live.resolve import resolve
 from soren.models.dixon_coles import DixonColes
 from soren.models.elo import Elo
 from soren.models.frequency import LeagueFrequency
+from soren.ops.health import run_health
 from soren.reports.live import gather, render_markdown
 from tests.synthetic import league
 
@@ -196,3 +197,54 @@ def test_live_forecasts_work_inside_one_transaction(conn):
     assert s["written"] == 3
     for r in rows(conn):
         assert r["training_cutoff"] <= r["generated_at"]
+
+
+# ------------------------------------------------------------------ health check
+def ran(c, job, status="succeeded", ago=timedelta(hours=1)):
+    c.execute("insert into soren.agent_runs (job,trigger,status,started_at,finished_at,"
+              "error_kind) values (%s,'test',%s,now()-%s,now()-%s,%s)",
+              (f"{job}:en.1", status, ago, ago, None if status == "succeeded" else "network"))
+
+
+def health(c):
+    return {h.name: h for h in run_health(c, "en.1", SEASON, [m.version_id for m in models()])}
+
+
+def test_health_passes_when_everything_ran(aconn, world):
+    live(aconn)
+    for job in ("ingest_current", "resolve", "forecast_live"):
+        ran(aconn, job)
+    h = health(aconn)
+    assert all(c.ok for c in h.values()), {k: c.detail for k, c in h.items() if not c.ok}
+    assert "2 match(es) in the next 48 hours, all forecast" in h["forecasts in place"].detail
+
+
+def test_health_fails_on_missing_jobs_failures_and_missing_forecasts(aconn, world):
+    live(aconn)
+    h = health(aconn)
+    assert not h["job resolve"].ok and h["job resolve"].detail == "has never succeeded"
+    ran(aconn, "ingest_current", ago=timedelta(hours=40))
+    ran(aconn, "resolve")
+    ran(aconn, "resolve", status="failed", ago=timedelta(minutes=10))
+    ran(aconn, "forecast_live")
+    world.fixture(world.teams[8], world.teams[9], world.now + timedelta(hours=30))  # unforecast
+    h = health(aconn)
+    assert "more than 36 hours ago" in h["job ingest_current"].detail
+    assert "last run failed (network)" in h["job resolve"].detail
+    assert h["job forecast_live"].ok
+    assert not h["forecasts in place"].ok and "3 model forecast(s) missing" in \
+        h["forecasts in place"].detail
+
+
+def test_health_fails_when_finished_match_is_not_scored(aconn, world):
+    live(aconn)
+    aconn.execute("update soren.fixtures set status='finished', home_goals=1, away_goals=0, "
+                  "updated_at=now()-interval '13 hours' where id=%s", (world.f1,))
+    assert not health(aconn)["results scored"].ok
+    resolve(aconn, "en.1", log=lambda s: None)
+    assert health(aconn)["results scored"].ok
+
+
+def test_health_fails_on_stale_data(aconn, world):
+    aconn.execute("update soren.source_snapshots set last_retrieved_at = now() - interval '3 days'")
+    assert not health(aconn)["data fresh"].ok

@@ -1,11 +1,16 @@
 # Status
 
-_Last updated: 2026-12-12 15:25 UTC_
+_Last updated: 2026-12-12 15:38 UTC_
 
-**Now:** Soren is live. The first 33 live forecasts (11 matches × 3 models) are stored
-in the ledger from run 48991025298. From now on, `sync-current` runs twice daily (07:17
-and 22:47 UTC): it downloads results, scores finished matches, forecasts the next 7 days
-and writes `reports/live_en.1.md`.
+**Now:** Soren is live (Phase 3). Backend hardening (D-015) is built, and its pull
+request is open: health check, failure alerts by email, weekly backup with a tested
+restore, and a check on Supabase pausing. A free second results source (D-009) is being
+probed. The first unattended scheduled run is 22:47 UTC tonight.
+
+## Backend hardening (D-015): built, awaiting merge and first runs
+- `soren health` in `sync-current` and `backup`; alerts as GitHub issues (email).
+- Weekly `backup` workflow; `soren backup verify/restore`.
+- Runbook: `docs/OPERATIONS.md`. D-009 options: `docs/PROVIDERS.md`.
 
 ## Phase 3 — Live data & live forecasts: running; exit check Matchday 16 (from 19 Dec)
 - Live forecasts are stored before kickoff, with revisions only on new inputs.

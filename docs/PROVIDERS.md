@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | OpenFootball (`football.json`) | Historical results (training) | Public raw files, no key | CC0 1.0 | ✅ 2026-12-12 — 17 EPL seasons downloaded |
 | API-Football (API-Sports v3) | ~~Live data~~ — not used (D-010) | Key in `x-apisports-key` header | Commercial plans | ✅ key works 2026-12-12, but Free plan refuses the current season |
+| football-data.co.uk CSVs | **Candidate second results source (D-009)** | Public CSV, no key | Check site terms (research use) | ⏳ probe in `providers-check` |
 | Football-Data.org v4 | Independent check of fixtures and scores | Token in `X-Auth-Token` header | Free tier (10 req/min per its site) | ⏸ Paused — browser safety warning at sign-up (D-009) |
 | Fantasy Premier League feed | **Current-season fixtures and results (D-011)** | Public, no key | Undocumented; re-check terms before commercial use | ✅ 2026-12-12 — 380 fixtures, 140 finished with scores |
 | Polymarket (Gamma/CLOB) | Optional market comparison, read-only | Public | — | Phase 7 |
@@ -34,3 +35,32 @@
   stops with an error instead of mixing seasons.
 - Synced by the `sync-current` workflow twice a day.
 
+
+## Second free results source — options for D-009 (researched 2026-12-12)
+
+The job is to **confirm** final scores that FPL already gave us. Speed doesn't matter;
+honesty and reliability do. A score confirmed by two independent sources is labelled
+"confirmed"; until then it stays "single source (FPL)".
+
+| Option | Key? | Strengths | Weaknesses | Verdict |
+|---|---|---|---|---|
+| **football-data.co.uk** season CSVs | No | Free, long-running and widely used in football-forecasting research; one simple CSV per season (`/mmz4281/2627/E0.csv`) | Update timing not stated by the site; one third party says weekly after each round. Terms: datasets built on it describe "educational and research" use, so read the site's own terms before any commercial use. | **Recommended**, if the probe below works |
+| OpenFootball (already used) | No | Already built in; public domain | This season it stops at Matchday 5, so it can't confirm recent games | Keep as a third voice |
+| API-Ninjas football | Free sign-up key | Free plan said to cover current-season results | Needs an account; coverage and limits unverified | Backup option |
+| OpenLigaDB | No | Free community API, no account | Mainly German football; Premier League freshness unverified | Not recommended |
+| Football-Data.org | Free token | Established API | Paused by Dan (browser safety warning at sign-up) | Paused |
+
+**Probe:** `providers-check` now downloads the football-data.co.uk 2026-27 CSV and
+reports how many results it holds, the latest result date, and any team names Soren
+can't map yet. It reads only and stores nothing. Team-name aliases are added only after
+the real names have been seen, never guessed.
+
+**If chosen:** confirmations go in a new append-only record. Existing resolutions are
+never edited. Reports then show "confirmed by two sources" for each match.
+
+Sources consulted (third-party descriptions; treat as leads, not facts):
+[Datahub EPL dataset](https://datahub.io/core/english-premier-league),
+[PremPredict manual](https://p0bs.r-universe.dev/PremPredict/doc/manual.html),
+[Apify football-data-uk scraper notes](https://apify.com/crawlergang/football-data-uk-scraper.md),
+[API-Ninjas Premier League](https://api-ninjas.com/api/premier-league),
+[OpenLigaDB listing](https://freeapihub.com/apis/openligadb-api).

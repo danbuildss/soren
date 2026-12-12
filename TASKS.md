@@ -51,6 +51,15 @@
 - [ ] Exit check: Matchday 16 (from 19 Dec) forecast before kickoff and scored after
 - [ ] Standings, injuries, lineups
 
+## Backend hardening (D-015, approved 2026-12-12)
+- [x] Health check (`soren health`) in `sync-current` and `backup`
+- [x] Failure alerts: GitHub issue + email, auto-closes on recovery
+- [x] Weekly backup (artifact, 90 days) + verified restore
+- [x] Supabase pausing checked: twice-daily writes keep it active (docs/OPERATIONS.md)
+- [x] D-009 options researched; football-data.co.uk probe in `providers-check`
+- [ ] **(Dan)** Run `providers-check` and `backup` once; pick the D-009 source
+- [ ] Build the chosen second source (confirmations, append-only)
+
 ## Phase 4 — Research agents
 - [ ] **(Dan)** Approve LLM provider (D-007) and daily AI budget
 - [ ] Scout, Skeptic, Synthesis

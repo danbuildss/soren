@@ -25,6 +25,8 @@ Soren is a research system — not a tipster, bookmaker or wagering platform.
 | `soren forecast live` | store live forecasts for the next 7 days |
 | `soren resolve` | resolve finished matches and score live forecasts |
 | `soren report live` | upcoming forecasts + scorecard → `reports/live_en.1.md` |
+| `soren health` | fail if data, jobs or forecasts are not healthy |
+| `soren backup export / verify / restore` | weekly backup and emergency restore |
 | `soren status` | recent job runs |
 
 Python 3.12 · Pydantic · HTTPX · psycopg · Supabase Postgres · penaltyblog (Phase 2) ·
