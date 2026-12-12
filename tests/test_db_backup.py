@@ -81,3 +81,25 @@ def test_export_works_inside_a_normal_connection(db_url, tmp_path):
         c.commit()
         m = export_backup(c, tmp_path)
     assert m["tables"]["teams"]["rows"] == 12
+
+
+def test_backup_with_a_very_large_payload_verifies_and_restores(aconn, tmp_path):
+    # Real FPL/OpenFootball snapshots are far bigger than the csv module's default
+    # 131,072-character field limit (backup run 48994717976 failed on exactly this).
+    World(aconn)
+    big = json.dumps([{"team": "x" * 50, "n": i} for i in range(5000)])
+    assert len(big) > 131072
+    aconn.execute(
+        "insert into soren.source_snapshots (provider,resource,url,http_status,content_sha256,"
+        "byte_size,payload,first_retrieved_at,last_retrieved_at) values ('t','big','u',200,%s,%s,"
+        "%s::jsonb,now(),now())", (hashlib.sha256(big.encode()).hexdigest(), len(big), big))
+    before = counts(aconn)
+    export_backup(aconn, tmp_path)
+    verify_backup(tmp_path)
+    aconn.execute("drop schema soren cascade")
+    migrate(aconn)
+    restore_backup(aconn, tmp_path)
+    assert counts(aconn) == before
+    got = aconn.execute(
+        "select payload from soren.source_snapshots where resource = 'big'").fetchone()["payload"]
+    assert got == json.loads(big)
