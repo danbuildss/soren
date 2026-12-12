@@ -16,7 +16,7 @@
 - [x] Plan, tasks, notes and document map
 
 ## Phase 1b — Connect services ⏳
-- [ ] **(Dan)** Create Supabase project `soren`
+- [x] **(Dan)** Create Supabase project `soren` (2026-12-12)
 - [ ] **(Dan)** Create `soren_app` database login
 - [ ] **(Dan)** API-Football account + key (free plan)
 - [ ] **(Dan)** Football-Data.org account + token (free plan)
