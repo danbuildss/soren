@@ -100,7 +100,7 @@ requests that Dan reviews and merges. After the first merge, `main` becomes the 
 branch (scheduled workflows run from the default branch).
 
 ## D-014 — Start Phase 3 (live forecasts and automatic scoring)
-Status: Proposed (2026-12-12). Needs Dan's approval.
+Status: **Approved by Dan (2026-12-12, in chat):** "approve Phase 3".
 Phase 2 is done. The models clearly beat the baseline on 4,575 past matches
 (`reports/evaluation_en.1.md`, as of 2026-12-12). Proposal for Phase 3:
 - **Daily forecast job** (GitHub Actions, free). It forecasts every fixture in the next
@@ -119,3 +119,14 @@ Phase 2 is done. The models clearly beat the baseline on 4,575 past matches
   Phase 5. The models are unchanged from v0.1.0, and Soren still never says "bet".
 - **Target:** Matchday 16 (from 19 Dec 2026), forecast before kickoff and scored
   automatically afterwards. Free services only (D-010).
+Implementation notes (2026-12-12, made while building; no change to the intent):
+- A match counts as "still missing its result" 6 hours after kickoff, not 3. FPL marks a
+  match finished only after bonus points are confirmed.
+- Forecasts run inside the existing twice-daily `sync-current` workflow (07:17 and 22:47
+  UTC), right after results are downloaded, rather than in a separate daily workflow.
+- Postponed matches get no resolution at all. FPL shows a postponement by removing the
+  kickoff time; Soren then marks the fixture `postponed`, and it returns to `scheduled`
+  when it gets a new date. The match is forecast again before the new kickoff and scored
+  then.
+- When the data is stale, an existing forecast is left standing, because it was made
+  before kickoff on fresh data. A fixture with no forecast gets a stored abstention.

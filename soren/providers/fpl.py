@@ -120,7 +120,7 @@ def parse_fixtures(teams: list[dict], fixtures, *, competition: str, season: str
         if not f.get("kickoff_time"):
             issue(key, "no_kickoff_time", IssueAction.FLAGGED,
                   f"{home} v {away} has no kickoff time (likely postponed); not stored",
-                  original={"event": f.get("event")})
+                  original={"event": f.get("event"), "home": home, "away": away})
             continue
         try:
             kickoff = _utc(f["kickoff_time"])

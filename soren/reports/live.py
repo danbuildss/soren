@@ -1,0 +1,143 @@
+"""Live report: upcoming forecasts and the scorecard of resolved live forecasts."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
+
+FAMILY_LABEL = {"league-frequency": "Baseline", "elo": "Elo", "dixon-coles": "Dixon-Coles"}
+ORDER = ["league-frequency", "elo", "dixon-coles"]
+
+
+def _pct(x) -> str:
+    return "—" if x is None else f"{x * 100:.0f}%"
+
+
+def gather(conn, competition: str, now: datetime | None = None) -> dict:
+    now = now or conn.execute("select now() as t").fetchone()["t"]
+    upcoming = conn.execute(
+        """select f.id, f.kickoff_utc, th.name as home, ta.name as away, mv.family,
+                  fc.model_version_id, fc.revision, fc.generated_at, fc.abstained,
+                  fc.abstain_reason, fc.p_home, fc.p_draw, fc.p_away, fc.markets
+           from soren.fixtures f
+           join soren.teams th on th.id=f.home_team_id
+           join soren.teams ta on ta.id=f.away_team_id
+           join lateral (select distinct on (model_version_id) * from soren.forecasts
+                         where fixture_id=f.id and kind='live'
+                         order by model_version_id, revision desc) fc on true
+           join soren.model_versions mv on mv.id=fc.model_version_id
+           where f.competition_code=%s and f.status='scheduled' and f.kickoff_utc > %s
+           order by f.kickoff_utc, f.id""", (competition, now)).fetchall()
+    score = conn.execute(
+        """select mv.family, fc.model_version_id, count(*) as n, avg(e.rps) as rps,
+                  avg(e.brier) as brier, avg(e.log_loss) as log_loss
+           from soren.evaluations e
+           join soren.forecasts fc on fc.id=e.forecast_id
+           join soren.model_versions mv on mv.id=fc.model_version_id
+           join soren.resolutions r on r.id=e.resolution_id
+           join soren.fixtures f on f.id=r.fixture_id
+           where f.competition_code=%s and fc.kind='live'
+             and not exists (select 1 from soren.resolutions r2 where r2.supersedes_id=r.id)
+           group by 1, 2""", (competition,)).fetchall()
+    sources = conn.execute(
+        """select jsonb_array_length(r.verified_by) as k, count(*) as n
+           from soren.resolutions r join soren.fixtures f on f.id=r.fixture_id
+           where f.competition_code=%s
+             and not exists (select 1 from soren.resolutions r2 where r2.supersedes_id=r.id)
+           group by 1""", (competition,)).fetchall()
+    recent = conn.execute(
+        """select f.id, f.kickoff_utc, th.name as home, ta.name as away, r.home_goals,
+                  r.away_goals, r.outcome, r.verified_by, mv.family, fc.abstained,
+                  case r.outcome when 'home' then fc.p_home when 'draw' then fc.p_draw
+                                 else fc.p_away end as p_actual
+           from soren.resolutions r
+           join soren.fixtures f on f.id=r.fixture_id
+           join soren.teams th on th.id=f.home_team_id
+           join soren.teams ta on ta.id=f.away_team_id
+           join lateral (select distinct on (model_version_id) * from soren.forecasts
+                         where fixture_id=f.id and kind='live'
+                         order by model_version_id, revision desc) fc on true
+           join soren.model_versions mv on mv.id=fc.model_version_id
+           where f.competition_code=%s
+             and not exists (select 1 from soren.resolutions r2 where r2.supersedes_id=r.id)
+           order by f.kickoff_utc desc, f.id""", (competition,)).fetchall()
+    synced = conn.execute(
+        """select max(last_retrieved_at) as at from soren.source_snapshots
+           where provider='fpl' and resource like %s""",
+        (f"fixtures:{competition}:%",)).fetchone()["at"]
+    return {"now": now, "upcoming": upcoming, "score": score, "sources": sources,
+            "recent": recent, "synced": synced}
+
+
+def _by_fixture(rows) -> list[tuple[dict, dict]]:
+    out: dict[int, tuple[dict, dict]] = {}
+    for r in rows:
+        out.setdefault(r["id"], (r, {}))[1][r["family"]] = r
+    return list(out.values())
+
+
+def render_markdown(d: dict, competition: str, timezone: str, as_of: datetime | None = None,
+                    recent_limit: int = 20) -> str:
+    tz = ZoneInfo(timezone)
+    as_of = as_of or datetime.now(UTC)
+    synced = f"{d['synced']:%Y-%m-%d %H:%M} UTC" if d["synced"] else "never"
+    L = [f"# Live forecasts — {competition}", "",
+         f"_Generated {as_of:%Y-%m-%d %H:%M} UTC. Results last downloaded: {synced}. "
+         "Statistics only (v0.1 models); no news, injuries or line-ups are used. "
+         "This is research, not betting advice._", "",
+         "## Upcoming matches", ""]
+    fixtures = _by_fixture(d["upcoming"])
+    if not fixtures:
+        L.append("No forecasts stored for upcoming matches.")
+    else:
+        L += ["Home / draw / away chances from each model (latest revision, made before "
+              "kickoff).", "",
+              "| Kickoff (UK) | Match | Baseline | Elo | Dixon-Coles | Goals (DC) | "
+              "Over 2.5 | Both score |", "|---|---|---|---|---|---|--:|--:|"]
+        for fx, by in fixtures:
+            cells = []
+            for fam in ORDER:
+                r = by.get(fam)
+                cells.append("—" if r is None else "abstained" if r["abstained"] else
+                             f"{_pct(r['p_home'])} / {_pct(r['p_draw'])} / {_pct(r['p_away'])}")
+            dc = by.get("dixon-coles")
+            mk = dc["markets"] if dc and not dc["abstained"] else {}
+            goals = (f"{mk['exp_goals'][0]:.1f}–{mk['exp_goals'][1]:.1f}"
+                     if "exp_goals" in mk else "—")
+            L.append(f"| {fx['kickoff_utc'].astimezone(tz):%a %d %b %H:%M} | "
+                     f"{fx['home']} v {fx['away']} | " + " | ".join(cells) +
+                     f" | {goals} | {_pct(mk.get('over_2_5'))} | {_pct(mk.get('btts'))} |")
+        reasons = {r["abstain_reason"] for fx, by in fixtures for r in by.values()
+                   if r["abstained"]}
+        if reasons:
+            L += ["", "Abstentions: " + "; ".join(sorted(reasons))]
+    L += ["", "## Scorecard (resolved live forecasts)", ""]
+    if not d["score"]:
+        L.append("No live forecast has been resolved yet.")
+    else:
+        L += ["Lower is better. Same scores as the backtest (`reports/evaluation_*.md`).", "",
+              "| Model | Matches scored | RPS | Brier | Log loss |", "|---|--:|--:|--:|--:|"]
+        for r in sorted(d["score"], key=lambda r: ORDER.index(r["family"])
+                        if r["family"] in ORDER else 99):
+            L.append(f"| `{r['model_version_id']}` | {r['n']} | {r['rps']:.4f} | "
+                     f"{r['brier']:.4f} | {r['log_loss']:.4f} |")
+        L += ["", "Small samples swing a lot; compare with the backtest, not week to week."]
+    if d["sources"]:
+        two = sum(s["n"] for s in d["sources"] if s["k"] >= 2)
+        total = sum(s["n"] for s in d["sources"])
+        L += ["", f"Results used for scoring: {total}, of which {two} confirmed by two "
+              f"sources and {total - two} by one source (FPL) — see D-009."]
+    rec = _by_fixture(d["recent"])[:recent_limit]
+    if rec:
+        L += ["", "## Recent results", "",
+              "Chance each model gave to what actually happened.", "",
+              "| Date | Match | Score | Baseline | Elo | Dixon-Coles | Sources |",
+              "|---|---|---|--:|--:|--:|---|"]
+        for fx, by in rec:
+            cells = ["—" if fam not in by else "abstained" if by[fam]["abstained"]
+                     else _pct(by[fam]["p_actual"]) for fam in ORDER]
+            src = ", ".join(v["provider"] for v in fx["verified_by"]) or "—"
+            L.append(f"| {fx['kickoff_utc'].astimezone(tz):%d %b} | {fx['home']} v "
+                     f"{fx['away']} | {fx['home_goals']}-{fx['away_goals']} | "
+                     + " | ".join(cells) + f" | {src} |")
+    return "\n".join(L) + "\n"

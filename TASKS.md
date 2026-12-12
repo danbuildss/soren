@@ -43,9 +43,12 @@
 - [x] Current-season fixtures + results sync — **free FPL feed instead of API-Football (D-010/D-011)**; brought forward 2026-12-12
 - [x] First two-source result check (FPL vs OpenFootball, matchdays 1–5)
 - [ ] Second free source for checking scores (D-009)
-- [ ] Result resolution incl. postponed/abandoned/cancelled
-- [ ] Abstention rules (stale/incomplete data)
-- [ ] Live forecast publication before kickoff
+- [x] Result resolution and scoring (postponed → left unresolved until replayed)
+- [x] Abstention rules (download > 36 h old, played match without result > 6 h)
+- [x] Live forecasts stored before kickoff, twice daily, revision only on new inputs
+- [x] Live report `reports/live_en.1.md` (upcoming + scorecard)
+- [ ] **(Dan)** Run `sync-current` once after merge; check the first live forecasts
+- [ ] Exit check: Matchday 16 (from 19 Dec) forecast before kickoff and scored after
 - [ ] Standings, injuries, lineups
 
 ## Phase 4 — Research agents

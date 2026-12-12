@@ -5,6 +5,43 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-12 — Session 1, part 5: Phase 3 — live forecasts and scoring
+
+**Done** (D-014 approved by Dan: "approve Phase 3")
+- `soren forecast live`: every model forecasts every match in the next 7 days, and each
+  forecast is stored in the ledger before kickoff. A new revision is written only when
+  the inputs change. Every forecast stores a fingerprint of the training results it used.
+- Stale-data rule: if the FPL download is over 36 hours old, or a played match has had no
+  result for over 6 hours, Soren writes no new forecasts. A fixture with no forecast yet
+  gets a stored abstention; an existing forecast is left standing.
+- `soren resolve`: records final scores with their sources and scores the last revision
+  of each model. A corrected score supersedes the old resolution and is scored again;
+  nothing is edited.
+- Postponements: FPL removes the kickoff time, and Soren now marks the fixture
+  `postponed`. Before this, a postponed match would have stayed "scheduled" in the past,
+  which would have blocked all forecasts.
+- `soren report live` writes `reports/live_en.1.md`: upcoming chances, the scorecard and
+  recent results.
+- All of this runs in the twice-daily `sync-current` workflow after the download.
+
+**Bug caught before shipping**
+- Production jobs run in one database transaction. The forecast cutoff came from the
+  wall clock and was a millisecond after the ledger's own timestamp, so the database
+  rejected every forecast. Found by running the real command locally; the tests had used
+  autocommit and missed it. Fixed by using the transaction time. A new test runs in one
+  transaction; it fails on the old code and passes on the new.
+
+**Verified**
+- 123 tests pass, 9 of them new. They cover the 7-day window, the 5-minute lead, revision
+  only on new inputs, stale-data abstention, the missing-result rule, resolution and
+  correction, no scoring of postponed matches, the report, and postponed fixtures
+  returning to scheduled.
+- Local copy (no FPL data): the job correctly abstained on all 30 forecasts, and a rerun
+  wrote nothing new.
+
+**Next:** Dan merges, then runs `sync-current` once to store the first real live
+forecasts. Exit check: Matchday 16 from 19 Dec.
+
 ## 2026-12-12 — Session 1, part 4: first real backtest
 
 **Done**

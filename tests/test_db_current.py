@@ -95,3 +95,19 @@ def test_erased_halftime_is_restored_from_observations(conn, comp, registry):
     assert restore_halftime(conn, "en.1", "2026-27") == 1
     assert restore_halftime(conn, "en.1", "2026-27") == 0  # idempotent
     assert confirmed_results(conn, "en.1") == 1
+
+
+def test_postponed_fixture_is_marked_and_comes_back_when_rescheduled(conn, comp, registry):
+    run_fpl(conn, comp, registry, fixtures())
+    fx = fixtures()
+    fx[3] = {**fx[3], "kickoff_time": None, "event": None}   # FPL: postponed, no date yet
+    s = run_fpl(conn, comp, registry, fx)
+    assert s["marked_postponed"] == 1
+    def st():
+        return conn.execute("select status from soren.fixtures where home_team_id='arsenal' "
+                            "and away_team_id='everton'").fetchone()["status"]
+    assert st() == "postponed"
+    assert run_fpl(conn, comp, registry, fx)["marked_postponed"] == 0   # already marked
+    fx[3] = {**fx[3], "kickoff_time": "2027-02-10T19:30:00Z", "event": 25}
+    run_fpl(conn, comp, registry, fx)
+    assert st() == "scheduled"
