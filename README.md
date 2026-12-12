@@ -6,11 +6,12 @@ forecasts → honest self-evaluation.
 
 Soren is a research system — not a tipster, bookmaker or wagering platform.
 
-- Brief: [`docs/BRIEF.md`](docs/BRIEF.md)
+- Brief: [`docs/BRIEF.md`](docs/BRIEF.md) · Plan: [`PLAN.md`](PLAN.md) · Tasks: [`TASKS.md`](TASKS.md) · Build log: [`NOTES.md`](NOTES.md)
 - Architecture: [`ARCHITECTURE.md`](ARCHITECTURE.md) · Methodology: [`METHODOLOGY.md`](METHODOLOGY.md)
 - Decisions awaiting approval: [`DECISIONS.md`](DECISIONS.md) · Progress: [`STATUS.md`](STATUS.md)
 - Data audit: [`docs/data-audit.md`](docs/data-audit.md) · Coverage: [`reports/`](reports/)
-- Setup: [`docs/SETUP.md`](docs/SETUP.md)
+- Setup: [`docs/SETUP.md`](docs/SETUP.md) · Providers: [`docs/PROVIDERS.md`](docs/PROVIDERS.md) · Security: [`docs/SECURITY.md`](docs/SECURITY.md)
+- Full document map: see the end of [`PLAN.md`](PLAN.md)
 
 ## CLI
 

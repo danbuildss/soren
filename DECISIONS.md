@@ -39,15 +39,23 @@ string. Use Supabase's **session** pooler or direct connection string.
 
 ## D-006 — Phase plan (one phase at a time, each needs approval)
 Status: Proposed
+Full detail, owners and exit checks: `PLAN.md`.
 1. Foundation & historical pipeline — **built this session, awaiting review**
 1b. Provider access — needs: Supabase project, API-Football key, Football-Data.org token
 2. Quant engine — league-frequency, Elo, Dixon-Coles; walk-forward backtest; evaluation report
 3. Live data — API-Football fixtures/results, Football-Data.org cross-check, live forecast publication
 4. Research — Scout/Skeptic/Synthesis with one search-enabled LLM (model, tools and price verified at that time), daily AI spend cap
 5. Telegram bot (allowlisted) + scheduled workflows + resolution + evaluation loop
-6. Optional read-only Polymarket adapter
+6. End-to-end test & private beta
+7. Optional read-only Polymarket adapter
 
 ## D-007 — LLM provider
 Status: Deferred to Phase 4
 Model availability, search-tool support and pricing will be verified on the day of
 implementation, not assumed.
+
+## D-008 — Timeline
+Status: Proposed
+13 Dec: Phases 1–2 done (data, models, backtest report). First fully automatic matchday:
+Matchday 16 on 19 Dec 2026 (date from OpenFootball; confirm with API-Football). Doing the
+whole loop by 13 Dec would mean skipping testing, which the brief rules out.

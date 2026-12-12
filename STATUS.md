@@ -25,6 +25,7 @@ Not done / blocked:
 - Phases 2–6 not started (see `DECISIONS.md` D-006).
 
 ## Next
-1. Review `DECISIONS.md` and approve or change D-001…D-006.
+Full plan: `PLAN.md` · checklist: `TASKS.md` · log: `NOTES.md`.
+1. Review `DECISIONS.md` and approve or change D-001…D-008.
 2. Setup (one step at a time, see `docs/SETUP.md`): Supabase, keys, GitHub Secrets.
 3. Phase 2: statistical models and walk-forward backtest.
