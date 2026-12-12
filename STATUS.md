@@ -1,17 +1,17 @@
 # Status
 
-_Last updated: 2026-12-12 (night)_
+_Last updated: 2026-12-12 15:10 UTC_
 
-**Now:** Phase 2 (models and backtest) is built and tested locally, and its pull request
-is open. Next, Dan runs the `backtest` workflow on the real Supabase data.
+**Now:** Phase 2 is complete and merged. The first real backtest ran on Supabase.
+Next is Phase 3 (live forecasts), which needs Dan's approval as a new decision.
 
-## Phase 2 — Statistical engine & backtest: built, awaiting the real run
+## Phase 2 — Statistical engine & backtest: done
 - Models: league-frequency, Elo (own) and Dixon-Coles (penaltyblog).
-- Walk-forward weekly backtest with leakage tests; scores are RPS, Brier, log loss,
-  calibration and goal markets. See `docs/EVALUATION.md`.
-- Local run (as of 2026-12-12, OpenFootball-only copy): 4,487 matches on the common set.
-  Elo and Dixon-Coles are clearly better than the baseline (details in `NOTES.md`).
-- 114 tests passing.
+- Real backtest (as of 2026-12-12 15:05 UTC): 4,575 matches on the common set.
+  RPS: baseline 0.2324, Elo 0.2012, Dixon-Coles 0.2004. Both models are clearly better
+  than the baseline; there is no edge on goal markets. See
+  `reports/evaluation_en.1.md`.
+- 14,100 backtest forecasts are stored in the append-only ledger.
 
 ## Phase 1 — Foundation & historical pipeline: built, awaiting your review
 
