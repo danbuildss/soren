@@ -1,0 +1,51 @@
+# Weekly backup of every Soren table (D-015). Free: kept as a GitHub artifact for 90 days.
+# Also runs the health check, so a stopped daily schedule is noticed within a week.
+name: backup
+on:
+  schedule:
+    - cron: "23 3 * * 0"    # Sundays 03:23 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write   # failure alerts (.github/actions/alert)
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUNBUFFERED: "1"
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv venv --allow-existing && uv pip install -e '.[models]'
+      - name: Export
+        run: uv run soren backup export --out "backup"
+      - name: Verify
+        run: uv run soren backup verify backup
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soren-backup-${{ github.run_number }}
+          path: backup/
+          retention-days: 90
+          if-no-files-found: error
+      - name: Health check
+        run: uv run soren health --competition en.1
+      - name: Alert on failure
+        if: failure()
+        uses: ./.github/actions/alert
+        with:
+          outcome: failure
+      - name: Close alert on recovery
+        if: success()
+        uses: ./.github/actions/alert
+        with:
+          outcome: success

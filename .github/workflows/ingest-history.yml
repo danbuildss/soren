@@ -10,7 +10,7 @@ on:
         description: "First season (YYYY-YY). Empty = competition default."
         required: false
       to_season:
-        description: "Last season (YYYY-YY). Empty = current season."
+        description: "Last season (YYYY-YY). Empty = last completed season."
         required: false
 
 # Never run two copies at once (the database also enforces this).
@@ -20,6 +20,7 @@ concurrency:
 
 permissions:
   contents: read
+  issues: write   # failure alerts (.github/actions/alert)
 
 jobs:
   ingest:
@@ -49,3 +50,13 @@ jobs:
         with:
           name: dataset-coverage
           path: reports/dataset_coverage_en.1.md
+      - name: Alert on failure
+        if: failure()
+        uses: ./.github/actions/alert
+        with:
+          outcome: failure
+      - name: Close alert on recovery
+        if: success()
+        uses: ./.github/actions/alert
+        with:
+          outcome: success

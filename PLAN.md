@@ -40,7 +40,7 @@ with API-Football). See D-008.
 - **Exit check (met):** 17 seasons / 6,460 fixtures stored; re-run changes nothing;
   71 tests pass.
 
-## Phase 1b — Connect services ⏳
+## Phase 1b — Connect services ✅
 **Goal:** Soren runs against the real database and real providers.
 - Dan: create Supabase project `soren`; create the `soren_app` login; get API-Football
   key (free plan first) and Football-Data.org token; add 4 GitHub Secrets
@@ -49,7 +49,7 @@ with API-Football). See D-008.
   API-Football's free plan covers 2026-27 (D-004); add API-Football team ids to the team file.
 - **Exit check:** coverage report generated from Supabase; both providers answer.
 
-## Phase 2 — Statistical engine & backtest
+## Phase 2 — Statistical engine & backtest ✅
 **Goal:** numbers we can defend, measured on matches the models never saw.
 - Three models: league-frequency baseline, Elo, Dixon-Coles (penaltyblog).
 - Outputs: home/draw/away, goal totals, both teams to score, scorelines.
@@ -58,7 +58,7 @@ with API-Football). See D-008.
 - **Exit check:** ≥300 held-out matches scored; `reports/evaluation_*.md` regenerates
   identically from one command; probabilities always valid; leakage tests pass.
 
-## Phase 3 — Live data & live forecasts
+## Phase 3 — Live data & live forecasts 🟡 running (live since 12 Dec)
 **Goal:** Soren knows what is happening this season and forecasts upcoming matches.
 - ✅ Current-season fixtures and results from the free FPL feed (D-010/D-011) — built
   early on 12 Dec; fills the 90 missing results.

@@ -1,0 +1,43 @@
+# Opens (or comments on) one GitHub issue per failing workflow, so the repository owner
+# gets an email; closes it again when the workflow next succeeds. Free, no extra keys:
+# uses the run's own GITHUB_TOKEN (the job needs `issues: write`).
+name: soren-alert
+description: Open/close a Soren alert issue for this workflow
+inputs:
+  outcome:
+    description: "'failure' or 'success'"
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        WORKFLOW: ${{ github.workflow }}
+        OWNER: ${{ github.repository_owner }}
+        OUTCOME: ${{ inputs.outcome }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        set -uo pipefail
+        title="Soren alert: ${WORKFLOW} failed"
+        when="$(date -u '+%Y-%m-%d %H:%M UTC')"
+        num="$(gh api "repos/${REPO}/issues?state=open&labels=soren-alert&per_page=100" \
+          --jq "map(select(.title == \"${title}\")) | .[0].number // empty")" || num=""
+        if [ "${OUTCOME}" = "failure" ]; then
+          body="$(printf '@%s the **%s** run failed at %s.\n\nRun log: %s\n\nThis issue closes itself when the next run succeeds.\n\n_Sent automatically by Soren._' "${OWNER}" "${WORKFLOW}" "${when}" "${RUN_URL}")"
+          if [ -n "${num}" ]; then
+            gh api "repos/${REPO}/issues/${num}/comments" -f body="${body}" >/dev/null
+            echo "commented on alert issue #${num}"
+          else
+            gh api "repos/${REPO}/labels" -f name=soren-alert -f color=14B8A6 \
+              -f description="Automatic Soren failure alerts" >/dev/null 2>&1 || true
+            gh api "repos/${REPO}/issues" -f title="${title}" -f body="${body}" \
+              -f "labels[]=soren-alert" --jq '"opened alert issue #\(.number)"'
+          fi
+        elif [ -n "${num}" ]; then
+          gh api "repos/${REPO}/issues/${num}/comments" \
+            -f body="$(printf 'Recovered: the **%s** run succeeded at %s.\n\nRun log: %s' "${WORKFLOW}" "${when}" "${RUN_URL}")" >/dev/null
+          gh api -X PATCH "repos/${REPO}/issues/${num}" -f state=closed -f state_reason=completed >/dev/null
+          echo "closed alert issue #${num}"
+        fi

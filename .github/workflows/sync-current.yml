@@ -13,6 +13,7 @@ concurrency:
 
 permissions:
   contents: read
+  issues: write   # failure alerts (.github/actions/alert)
 
 jobs:
   sync:
@@ -39,9 +40,22 @@ jobs:
       - if: ${{ !cancelled() }}
         run: uv run soren report live --competition en.1
       - run: uv run soren report coverage
+      - name: Health check (fails the run if forecasts or data are stale)
+        if: ${{ !cancelled() }}
+        run: uv run soren health --competition en.1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: reports
           path: reports/*.md
           if-no-files-found: ignore
+      - name: Alert on failure
+        if: failure()
+        uses: ./.github/actions/alert
+        with:
+          outcome: failure
+      - name: Close alert on recovery
+        if: success()
+        uses: ./.github/actions/alert
+        with:
+          outcome: success

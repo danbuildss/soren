@@ -5,6 +5,55 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-12 — Session 1, part 7: backend hardening (D-015)
+
+**Asked:** Dan wants a full rundown of where Soren is, confirmation that the jobs run
+without him clicking (they do: cron schedules on `main`; the first unattended run is
+22:47 UTC tonight), and a solid backend before any front end or Telegram. He approved
+backend hardening.
+
+**Done**
+- `soren health`: turns the run red if any of these is true:
+  - the download is stale or a played match has no result;
+  - a daily job has not succeeded in 36 h, or its last run failed;
+  - a match in the next 48 h is missing a forecast;
+  - a finished match has gone more than 12 h without being scored.
+
+  Abstentions are reported but don't fail the check. It runs at the end of
+  `sync-current` and in the weekly `backup`.
+- Failure alerts: a failed run opens one GitHub issue per workflow, mentioning the owner
+  so GitHub sends an email. Repeat failures add comments; the next success closes the
+  issue. Composite action `.github/actions/alert`. All four paths were tested with a stub
+  `gh`.
+- Weekly backup: `soren backup export / verify / restore`.
+  - Every table is saved as gzipped CSV, with a manifest of row counts and SHA-256
+    checksums.
+  - The weekly `backup` workflow keeps each copy for 90 days.
+  - Restore goes into an empty database only, with ledger triggers bypassed for that
+    session. It was tested end to end: ids are kept, sequences continue, and triggers are
+    active again afterwards.
+- Supabase pausing: the docs say free projects pause after about a week of low database
+  activity, and a Supabase staff answer says small writes count. Soren writes twice a
+  day, so no extra job is needed. See `docs/OPERATIONS.md`.
+- D-009: options were researched and written up in `docs/PROVIDERS.md`. The
+  recommendation is football-data.co.uk (free CSV, no key), subject to a read-only probe
+  now in `providers-check`. Team-name aliases are added only once the real names are
+  seen.
+- `docs/OPERATIONS.md` runbook written; PLAN phase marks updated.
+
+**Caught along the way**
+- Two existing CLI tests started reaching the real internet through the new probe. They
+  now mock it, and no test touches the network.
+- The first backup draft had leftover row-counting code. It was cleaned up before
+  testing.
+
+**Verified:** 133 tests pass, 11 of them new. On the local copy, `backup export` and
+`verify` worked, and `health` correctly reported unhealthy, because the local copy has
+no FPL data.
+
+**Next:** Dan merges, then runs `providers-check` (D-009 probe) and `backup` once. My own
+check at 07:45 UTC tomorrow will confirm that the scheduled runs fired.
+
 ## 2026-12-12 — Session 1, part 6: first real live forecasts
 
 **Done**

@@ -8,6 +8,8 @@
     soren forecast live --competition en.1
     soren resolve --competition en.1
     soren report live --competition en.1
+    soren health --competition en.1
+    soren backup export --out DIR | verify DIR | restore DIR --database-url ADMIN_URL
     soren backtest run --competition en.1 [--from 2014-15] [--to 2025-26] [--store]
     soren status
 """
@@ -190,6 +192,15 @@ def cmd_providers_check(args) -> int:
                 season["note"] = "free plan cannot read current season; not used (D-010)"
     else:
         results["api_football"] = {"ok": False, "error": "API_FOOTBALL_KEY not set"}
+    # Candidate second results source (D-009): probed, nothing stored. A failure here is
+    # reported but does not fail the check while it is only a candidate.
+    from soren.identity import TeamRegistry
+    from soren.providers import football_data_uk as fduk
+
+    attempt("football_data_uk", lambda: {
+        "candidate": "D-009", **fduk.check(current_season(), TeamRegistry.load(comp.code))})
+    if results["football_data_uk"]["ok"] is False:
+        results["football_data_uk"]["ok"] = None
     if settings.football_data_org_token:
         attempt("football_data_org", lambda: football_data.check_competition(
             football_data.make_client(settings.football_data_org_token,
@@ -313,6 +324,58 @@ def cmd_report_live(args) -> int:
     return 0
 
 
+def cmd_health(args) -> int:
+    from soren.db.connection import connect
+    from soren.ops.health import render, run_health
+
+    comp = get_competition(args.competition)
+    with connect(get_settings().require_db()) as conn:
+        checks = run_health(conn, comp.code, current_season(),
+                            [m.version_id for m in _default_models()])
+    print(render(checks))
+    failed = [c for c in checks if not c.ok]
+    print("HEALTHY" if not failed else f"UNHEALTHY: {len(failed)} check(s) failed")
+    return 1 if failed else 0
+
+
+def cmd_backup_export(args) -> int:
+    from soren.db.connection import connect
+    from soren.ops.backup import export_backup
+
+    with connect(get_settings().require_db()) as conn:
+        m = export_backup(conn, Path(args.out))
+    for t, meta in m["tables"].items():
+        print(f"{t:<22} {meta['rows']:>8} rows  {meta['sha256'][:12]}")
+    print(f"backup written to {args.out} ({m['exported_at']})")
+    return 0
+
+
+def cmd_backup_verify(args) -> int:
+    from soren.ops.backup import verify_backup
+
+    try:
+        m = verify_backup(Path(args.dir))
+    except (OSError, ValueError) as e:
+        print(f"error: backup is NOT valid: {e}", file=sys.stderr)
+        return 1
+    print(f"backup OK: {len(m['tables'])} tables, exported {m['exported_at']}")
+    return 0
+
+
+def cmd_backup_restore(args) -> int:
+    from soren.db.connection import connect
+    from soren.ops.backup import restore_backup
+
+    with connect(args.database_url, autocommit=True) as conn:
+        try:
+            rows = restore_backup(conn, Path(args.dir))
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+    print("restored:", json.dumps(rows))
+    return 0
+
+
 def cmd_status(args) -> int:
     from soren.db.connection import connect
 
@@ -387,6 +450,22 @@ def build_parser() -> argparse.ArgumentParser:
     br.add_argument("--out")
     br.add_argument("--trigger", default="cli", choices=["cli", "manual", "schedule"])
     br.set_defaults(fn=cmd_backtest_run)
+
+    bk = sub.add_parser("backup").add_subparsers(dest="sub", required=True)
+    be = bk.add_parser("export", help="save every table (gzipped CSV + manifest)")
+    be.add_argument("--out", required=True)
+    be.set_defaults(fn=cmd_backup_export)
+    bv = bk.add_parser("verify", help="check a backup against its manifest")
+    bv.add_argument("dir")
+    bv.set_defaults(fn=cmd_backup_verify)
+    br2 = bk.add_parser("restore", help="EMERGENCY: load a backup into an empty database")
+    br2.add_argument("dir")
+    br2.add_argument("--database-url", required=True, help="admin connection")
+    br2.set_defaults(fn=cmd_backup_restore)
+
+    hc = sub.add_parser("health", help="fail if data, jobs or forecasts are not healthy")
+    hc.add_argument("--competition", default="en.1")
+    hc.set_defaults(fn=cmd_health)
 
     st = sub.add_parser("status", help="recent job runs")
     st.add_argument("--limit", type=int, default=20)

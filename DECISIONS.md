@@ -130,3 +130,13 @@ Implementation notes (2026-12-12, made while building; no change to the intent):
   then.
 - When the data is stale, an existing forecast is left standing, because it was made
   before kickoff on fresh data. A fixture with no forecast gets a stored abstention.
+
+## D-015 — Backend hardening before any front end
+Status: **Approved by Dan (2026-12-12, in chat):** "approve backend hardening".
+Dan's rule: the backend must be solid before a front end or Telegram bot. Scope:
+1. Failure alerts: a health check fails the run when forecasts or data are stale; a
+   failed scheduled run opens (or comments on) a GitHub issue, so Dan gets an email.
+2. Second free results source (D-009): research options; Dan picks one.
+3. Weekly backup of the ledger and the fixtures (free, kept as a GitHub artifact).
+4. Make sure the free Supabase project is not paused for inactivity.
+Exit check: Matchday 16 (19–21 Dec) runs unattended, with no missed forecasts.

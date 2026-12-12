@@ -171,6 +171,11 @@ def test_providers_check_treats_missing_optional_source_as_skipped(monkeypatch, 
     monkeypatch.setattr(_fpl, "check", lambda c: {"teams": 20})
     monkeypatch.setattr(api_football, "check_status", lambda c: {"plan": "Free"})
     monkeypatch.setattr(api_football, "check_season_access", lambda *a: {"season_access": True})
+    from soren.providers import football_data_uk as fduk
+
+    def unreachable(*a, **k):
+        raise ProviderError("football_data_uk", "network", "unreachable")
+    monkeypatch.setattr(fduk, "check", unreachable)
     try:
         code = cli.main(["providers", "check"])
     finally:
@@ -178,6 +183,8 @@ def test_providers_check_treats_missing_optional_source_as_skipped(monkeypatch, 
     out = _json.loads(capsys.readouterr().out)
     assert code == 0
     assert out["football_data_org"]["ok"] is None and out["api_football"]["ok"] is True
+    # a candidate source that fails is reported, but does not fail the whole check
+    assert out["football_data_uk"]["ok"] is None and "unreachable" in out["football_data_uk"]["error"]
 
 
 LEAGUE_PAYLOAD = {"errors": [], "response": [{
@@ -232,6 +239,8 @@ def test_providers_check_reports_unused_season_without_failing(monkeypatch, caps
     monkeypatch.setattr(api_football, "check_status", lambda c: {"plan": "Free"})
     monkeypatch.setattr(api_football, "check_season_access",
                         lambda *a: {"season_access": False, "season_access_error": "plan"})
+    from soren.providers import football_data_uk as fduk
+    monkeypatch.setattr(fduk, "check", lambda *a, **k: {"results": 140})
     try:
         assert cli.main(["providers", "check"]) == 0
     finally:
@@ -269,3 +278,39 @@ def test_fpl_unexpected_shape_is_parse_error():
     with pytest.raises(ProviderError) as e:
         fpl.check(c)
     assert e.value.kind == "parse"
+
+
+# ------------------------------------------------- football-data.co.uk (D-009 probe)
+def test_football_data_uk_probe_reads_csv_and_reports_unmapped_names(registry):
+    from soren.http import Budget, ProviderClient
+    from soren.providers import football_data_uk as fduk
+
+    csv_text = ("﻿Div,Date,Time,HomeTeam,AwayTeam,FTHG,FTAG,FTR\n"
+                "E0,22/08/2026,15:00,Arsenal,Chelsea,2,1,H\n"
+                "E0,19/09/2026,15:00,Chelsea,Arsenal,1,1,D\n"
+                "E0,20/12/2026,15:00,Arsenal,Mystery FC,,,\n"
+                ",,,,,,,\n")
+    assert fduk.season_path("2026-27") == "/mmz4281/2627/E0.csv"
+    import httpx
+    seen = []
+
+    def handler(req):
+        seen.append(str(req.url))
+        return httpx.Response(200, content=csv_text.encode())
+
+    client = ProviderClient(fduk.PROVIDER, Budget(fduk.PROVIDER, 1), base_url=fduk.BASE_URL,
+                            transport=httpx.MockTransport(handler), sleep=lambda s: None)
+    r = fduk.check("2026-27", registry, client=client)
+    assert seen == ["https://www.football-data.co.uk/mmz4281/2627/E0.csv"]
+    assert r["results"] == 2 and r["teams"] == 3
+    assert r["latest_result_date"] == "2026-12-20"
+    # no aliases are guessed: every name is reported until observed and mapped by hand
+    assert set(r["unmapped_team_names"]) == {"Arsenal", "Chelsea", "Mystery FC"}
+
+
+def test_football_data_uk_rejects_unexpected_columns():
+    from soren.errors import ProviderError
+    from soren.providers import football_data_uk as fduk
+
+    with pytest.raises(ProviderError):
+        fduk.parse_rows("Div,Date,Home,Away\nE0,01/01/2027,A,B\n")
