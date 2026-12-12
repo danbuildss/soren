@@ -165,3 +165,29 @@ Proposal:
   with a paired bootstrap interval.
 Why: it tells us honestly how good Soren is, and whether a future model change narrows
 the gap. Free (D-010).
+
+## D-017 — Private MVP: read-only Telegram bot, no LLM
+Status: Proposed (2026-12-12)
+A thin slice of Phase 5, so Dan can use Soren from his phone this weekend. Full detail
+in `BUILD_PLAN.md`.
+- Commands `/today /match /performance /status /sources /help`, answered only from the
+  database through fixed templates. **No LLM, no new data source, no model change.**
+- Morning briefing after the 07:17 UTC run, sent once. Off until the repository variable
+  `TELEGRAM_ENABLED=1`.
+- Only Telegram user ids in the secret `TELEGRAM_ALLOWED_USER_IDS`. Others get only
+  their own id.
+- Runs on GitHub Actions every ~10 minutes (free; the repo is public). Replies may take
+  up to about 10 minutes.
+- Public logs never show message text, user ids or the token.
+- New migration `0004_telegram` (offset, allowlist mirror, sent-message log).
+- Every message says "statistical forecast, not betting advice"; no odds or picks.
+Exit check: Dan gets `/today` on his phone; a non-listed account gets nothing else; the
+briefing arrives once; tests and CI green.
+
+## D-018 — More frequent `sync-current` runs, so a dropped GitHub schedule costs little
+Status: Proposed (2026-12-12)
+GitHub can skip scheduled runs (reported by Aeon's maintainers; see
+`research/AGENT_ARCHITECTURE.md`). Run `sync-current` every 3 hours instead of twice a
+day. Every step is idempotent, and forecasts get a new revision only when their inputs
+change. Free budgets hold: FPL at most 16 of 100 requests a day, football-data.co.uk 8 of
+20.

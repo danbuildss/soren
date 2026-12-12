@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-12 16:30 UTC_
+_Last updated: 2026-12-12 17:16 UTC_
 
 **Now:** Soren is live (Phase 3) and its backend is hardened (D-015). The second free
 results source, football-data.co.uk (D-009), is merged. Backups work. The first run
@@ -8,6 +8,10 @@ failed because of a bug in the check step. After the fix, run 48995561812 (as of
 2026-12-12 16:07 UTC) passed export, verify and all health checks, and the alert issue
 closed itself. Weekly backups now run on Sundays at 03:23 UTC.
 The first unattended scheduled run is 22:47 UTC tonight.
+
+**Research done** (`research/`, `BUILD_PLAN.md`). Proposed next: D-017, a private
+read-only Telegram MVP with no LLM, this weekend; D-018, syncing every 3 hours; D-016,
+the market yardstick. All three wait for Dan's approval.
 
 ## Backend hardening (D-015): built, awaiting merge and first runs
 - `soren health` in `sync-current` and `backup`; alerts as GitHub issues (email).

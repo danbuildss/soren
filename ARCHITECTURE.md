@@ -8,36 +8,53 @@ bookmaker or wagering system.
 ## Layers
 
 ```
-            ┌──────────────────────────── GitHub Actions (scheduled + manual) ─────────────┐
-            │                                                                              │
- Providers  │  1 Data engine        2 Quant engine       3 Research          4 Verification │
- ─────────► │  providers/*  ──►  models/* (Phase 2) ──► research/* (P4) ──► skeptic/gates   │
- OpenFootball│  identity.py        league-freq, Elo,     Scout → Skeptic →   abstain rules   │
- API-Football│  records.py         Dixon-Coles           Synthesis                         │
- FD.org      │        │                  │                    │                  │        │
-            │        ▼                  ▼                    ▼                  ▼        │
-            │  5 Memory: Supabase Postgres, schema `soren` (append-only ledger)            │
-            │        │                                                                     │
-            │        ▼                                                                     │
-            │  6 Distribution: Telegram bot (P5), CLI (now)                               │
-            └──────────────────────────────────────────────────────────────────────────────┘
-   Resolved outcomes → evaluations → model reports. Published forecasts never change.
+ GitHub Actions — scheduled + manual. The repo is public, so minutes are free.
+ ┌───────────────────────────────────────────────────────────────────────────────────┐
+ │ 1 Data            2 Quant             3 Research (P4)       4 Verification       │
+ │ FPL (live)   ──►  league-frequency ─► Scout → Skeptic →     health checks,       │
+ │ fd.co.uk (2nd)    Elo (ordered logit) Synthesis             abstention, number   │
+ │ OpenFootball      Dixon–Coles         (no probabilities)    grounding gate       │
+ │ (history)         (penaltyblog)                                                  │
+ │        │                 │                    │                     │            │
+ │        ▼                 ▼                    ▼                     ▼            │
+ │ 5 Memory: Supabase Postgres, schema `soren` (append-only ledger, observations)    │
+ │        │                                                                          │
+ │        ▼                                                                          │
+ │ 6 Distribution: CLI + Markdown reports (now) · Telegram bot (MVP, see BUILD_PLAN) │
+ └───────────────────────────────────────────────────────────────────────────────────┘
+ Resolved outcomes → evaluations → reports. Published forecasts never change.
 ```
 
-The LLM is never responsible for probabilities. Statistics come first; research is stored
+The LLM is never responsible for probabilities. Statistics come first. Research is stored
 separately and may only affect probabilities as an evaluated experimental variant.
+Patterns taken from the reference projects are listed in `research/` (Aeon: scheduler
+catch-up and Telegram allowlist; Orric: "not assessed is never safe"; SumukhaK: number
+grounding; The Open Model: experiment log and freshness checks).
 
-## Status by layer
+## Status by layer (as of 2026-12-12)
 
 | Layer | Module | State |
 |---|---|---|
-| 1 Data engine | `soren/providers/openfootball.py`, `identity.py`, `http.py`, `jobs/ingest_history.py` | **Built (Phase 1)** — historical pipeline live-tested |
-| 1 Data engine | `providers/fpl.py`, `jobs/ingest_current.py` | **Built** — current season from the free FPL feed (D-011), cross-checked against OpenFootball |
-| 1 Data engine | `providers/api_football.py`, `providers/football_data.py` | Access check only; not used for live data (D-010) |
-| 2 Quant engine | `soren/models/` | Phase 2 |
-| 3–4 Research/verification | `soren/research/` | Phase 4 |
-| 5 Memory | `migrations/0001-0003` | **Built** — foundation + ledger with DB-enforced immutability |
-| 6 Distribution | `soren/cli.py` | CLI built; Telegram in Phase 5 |
+| 1 Data | `providers/openfootball.py`, `jobs/ingest_history.py` | **Built**: 17 EPL seasons |
+| 1 Data | `providers/fpl.py`, `jobs/ingest_current.py` | **Built**: current season (D-011), synced twice a day by `sync-current` |
+| 1 Data | `providers/football_data_uk.py`, `jobs/confirm_results.py` | **Built**: second results source (D-009); disagreements fail the health check |
+| 1 Data | `providers/api_football.py`, `providers/football_data.py` | Access check only; not used (D-010) |
+| 2 Quant | `soren/models/` (frequency, elo, dixon_coles), `soren/evaluation/` | **Built** (Phase 2); walk-forward backtest in `reports/evaluation_en.1.md` |
+| 2 Quant | `soren/live/forecast.py`, `soren/live/resolve.py` | **Built** (Phase 3): live forecasts before kickoff, automatic scoring |
+| 3 Research | `soren/research/` | Not started (Phase 4; needs D-007 and a free LLM) |
+| 4 Verification | `soren/ops/health.py`, `.github/actions/alert` | **Built** (D-015): health check plus GitHub-issue alerts |
+| 5 Memory | `migrations/0001-0003`, `soren/ops/backup.py` | **Built**: ledger with DB-enforced immutability; weekly verified backup |
+| 6 Distribution | `soren/cli.py`, `soren/reports/` | CLI and reports built. **Telegram: proposed MVP (D-017)** |
+
+## Target components for the MVP (proposed, D-017, not built)
+
+| Component | Where | Notes |
+|---|---|---|
+| `soren/telegram/` | Python, no LLM | Thin Bot API client (httpx, `sendMessage`, `getUpdates`); command parsing; replies rendered only from DB queries |
+| `telegram_state` (new migration `0004`) | Postgres | Update offset, allowlisted user ids, sent-message log (so nothing is sent twice) |
+| `telegram-poll.yml` | GitHub Actions | Every ~10 min with debt-style catch-up. Answers `/today /match /performance /status /sources` |
+| Briefing step | in `sync-current` | After the morning run: today's fixtures with probabilities, and yesterday's scored results. Behind `TELEGRAM_ENABLED` (off by default) |
+| Allowlist | GitHub secret `TELEGRAM_ALLOWED_USER_IDS` | Checks the **user** id, not only the chat. Unknown users get no answer |
 
 ## Key design rules
 
@@ -69,20 +86,22 @@ separately and may only affect probabilities as an evaluated experimental varian
     RLS is on everywhere with a policy only for `soren_app`, which cannot delete anything
     and can only insert/select ledger rows. Secrets live in env vars / GitHub Secrets.
 
-## Data flow (Phase 1)
+## Data flow
 
 ```
-soren ingest history
-  └─ job_run (agent_runs row; refuses duplicates)
-       └─ per season: HTTP GET (retries, budget, request log → api_requests)
-            → parse_season (pure, validated, issues logged)
-            → one transaction: source_snapshot + fixtures upsert + observations + issues
+soren ingest history                     (manual; OpenFootball → fixtures, observations)
+sync-current (07:17 and 22:47 UTC):
+  ingest current (FPL) → ingest confirm (football-data.co.uk) → resolve → forecast live
+  → report live → coverage → health → alert or close alert
+backup (Sundays 03:23 UTC): export → verify → artifact (90 days) → health → alert
 ```
+Every job: `agent_runs` row (only one running at a time), HTTP retries, a per-provider
+daily budget logged in `api_requests`, and a single transaction per batch.
 
 ## Database tables
 
 Foundation (`0001`): competitions, seasons, teams, provider_mappings, source_snapshots,
 fixtures, fixture_observations, data_quality_issues, agent_runs, api_requests.
 Ledger (`0002`): model_versions, forecasts, resolutions, evaluations.
-Later phases add: team_ratings, research_runs, evidence, market_snapshots, allowed_users,
-ai_usage.
+Proposed next: `telegram_state` (D-017), `market_odds` (D-016, evaluation only).
+Later phases: research_runs, evidence (with the time it was seen), ai_usage.

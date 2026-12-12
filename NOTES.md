@@ -5,6 +5,58 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-12 — Session 1, part 11: competitive and engineering research
+
+**Asked** (Dan's research brief): study the Tier 1–4 references in their code, not only
+their READMEs, and write `research/*.md`, `ARCHITECTURE.md` and `BUILD_PLAN.md`. Aim for
+a private MVP this weekend; markets stay read-only.
+
+**Done**
+- Cloned and read 15 repositories at their latest commits.
+  - `codebyollie/forecast-agents` is not reachable.
+  - GitHub issues and releases can't be read from here (the API is scoped to Soren), so
+    soccerdata issue #977 is unread.
+- This environment's network blocks the company websites, so for those we had web
+  search only, labelled as claims. ForecastFC, KickoffHour and SharpPunter: nothing found.
+- Wrote:
+  - `research/COMPETITORS.md`, `OPEN_SOURCE.md`, `DATA_PROVIDERS.md`,
+    `FORECASTING_MODELS.md`, `AGENT_ARCHITECTURE.md`, `LICENSE_REVIEW.md`;
+  - `BUILD_PLAN.md`;
+  - an updated `ARCHITECTURE.md` (current state plus the proposed MVP parts).
+
+**Findings verified in code**
+- The Open Model:
+  - its season odds ignore points already won (`simulateSeason` takes only the club
+    list);
+  - its constants are fixed, carried over from internationals;
+  - it has no automated tests;
+  - its proof of timing is git commit time;
+  - its club Brier is 0.6006, against 0.5743 for the market.
+- The World Cup model's "walk-forward" backtest starts from hand-set priors for the 48
+  finalists, which is a possible look-ahead.
+- Penaltyblog's docs point to an agent `SKILL.md` that is not in `master`.
+- Aeon:
+  - debt-ledger cron catch-up (GitHub drops scheduled ticks);
+  - Telegram polling with chat **and** user allowlists;
+  - memory as git-committed Markdown;
+  - a paid LLM on every run;
+  - the example instance's last heartbeat was 2026-11-12.
+- Orric: "not assessed is never safe", and the LLM never overrides the engine. This is
+  Soren's own pattern.
+- SumukhaK: an automatic check that every number in an LLM answer comes from the API.
+- Soren already has the "future results can't change earlier forecasts" leakage test.
+- StatsBomb terms forbid redistribution and commercial use of the data or analysis
+  derived from it.
+- MiroShark is AGPL; yukunai has no licence. Ideas only from both.
+- Soren's repository is public and has no licence file.
+
+**Proposed:**
+- D-017: private read-only Telegram MVP, no LLM.
+- D-018: `sync-current` every 3 hours.
+- D-016 still waiting.
+
+---
+
 ## 2026-12-12 — Session 1, part 10: studied the reference projects
 
 **Asked** (Dan): study the forecasting projects from the brief, including their engines

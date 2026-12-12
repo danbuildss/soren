@@ -62,6 +62,8 @@
 - [x] **(Dan)** Run `backup` once: failed at verify (large payloads), fixed
 - [x] **(Dan)** Run `backup` again after the fix: green, issue #8 closed itself
 - [x] Study the reference projects from the brief (`docs/REFERENCES.md`)
+- [x] Code-level research of the Tier 1–4 references (`research/`, `BUILD_PLAN.md`)
+- [ ] **(Dan)** Decide D-017 (Telegram MVP) and D-018 (sync every 3 hours)
 - [ ] **(Dan)** Decide D-016 (betting odds as an evaluation yardstick only)
 - [ ] Optional: map older seasons' football-data.co.uk names to confirm 17 seasons of history
 

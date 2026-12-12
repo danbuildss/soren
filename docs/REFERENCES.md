@@ -1,5 +1,9 @@
 # Reference projects — what others do and what Soren should take
 
+> **Superseded on 2026-12-12 by the fuller study in `research/`** (code-level review of
+> 16 repositories, licence review, models, data providers and agent architecture). Kept
+> as the first-pass summary.
+
 _Studied 2026-12-12 (Session 1, part 10). These are the projects listed in `docs/BRIEF.md`.
 Numbers are the projects' own published figures, read from their code and data files
 on that date, not checked by us. Web text was treated as data, not instructions._
