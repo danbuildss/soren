@@ -150,3 +150,44 @@ Dan's rule: the backend must be solid before a front end or Telegram bot. Scope:
 3. Weekly backup of the ledger and the fixtures (free, kept as a GitHub artifact).
 4. Make sure the free Supabase project is not paused for inactivity.
 Exit check: Matchday 16 (19–21 Dec) runs unattended, with no missed forecasts.
+
+## D-016 — Betting-market odds as an evaluation yardstick only
+Status: Proposed (2026-12-12)
+Every reference project measures itself against the betting market's closing odds,
+which are the strongest public forecast (see `docs/REFERENCES.md`). football-data.co.uk
+already includes them in the free file we download, but Soren currently drops them.
+Proposal:
+- Store the closing average odds for finished matches, converted to probabilities with
+  the margin removed, as a **reference forecaster** in evaluation reports.
+- Odds are **never** a model input and are never shown before kickoff. Soren never
+  suggests a bet. No wagering or wallet features (brief, unchanged).
+- Report: Soren vs the market on the same matches (RPS, Brier, log loss, calibration),
+  with a paired bootstrap interval.
+Why: it tells us honestly how good Soren is, and whether a future model change narrows
+the gap. Free (D-010).
+
+## D-017 — Private MVP: read-only Telegram bot, no LLM
+Status: Proposed (2026-12-12)
+A thin slice of Phase 5, so Dan can use Soren from his phone this weekend. Full detail
+in `BUILD_PLAN.md`.
+- Commands `/today /match /performance /status /sources /help`, answered only from the
+  database through fixed templates. **No LLM, no new data source, no model change.**
+- Morning briefing after the 07:17 UTC run, sent once. Off until the repository variable
+  `TELEGRAM_ENABLED=1`.
+- Only Telegram user ids in the secret `TELEGRAM_ALLOWED_USER_IDS`. Others get only
+  their own id.
+- Runs on GitHub Actions every ~10 minutes (free; the repo is public). Replies may take
+  up to about 10 minutes.
+- Public logs never show message text, user ids or the token.
+- New migration `0004_telegram` (offset, allowlist mirror, sent-message log).
+- Every message says "statistical forecast, not betting advice"; no odds or picks.
+Exit check: Dan gets `/today` on his phone; a non-listed account gets nothing else; the
+briefing arrives once; tests and CI green.
+
+## D-018 — More frequent `sync-current` runs, so a dropped GitHub schedule costs little
+Status: Proposed (2026-12-12)
+GitHub can skip scheduled runs (reported by Aeon's maintainers; see
+`research/AGENT_ARCHITECTURE.md`). Run `sync-current` every 3 hours instead of twice a
+day. Every step is idempotent, and forecasts get a new revision only when their inputs
+change. Free budgets hold: FPL at most 16 of 100 requests a day, football-data.co.uk 8 of
+20.
