@@ -1,10 +1,17 @@
 # Status
 
-_Last updated: 2026-12-12 (evening)_
+_Last updated: 2026-12-12 (night)_
 
-**Now:** data foundation complete — 17 seasons + current season (free FPL feed) in Supabase,
-synced twice daily; 50 results confirmed by two sources. Phase 2 approved (D-012).
-First pull request open into the new `main` branch.
+**Now:** Phase 2 (models and backtest) is built and tested locally, and its pull request
+is open. Next, Dan runs the `backtest` workflow on the real Supabase data.
+
+## Phase 2 — Statistical engine & backtest: built, awaiting the real run
+- Models: league-frequency, Elo (own) and Dixon-Coles (penaltyblog).
+- Walk-forward weekly backtest with leakage tests; scores are RPS, Brier, log loss,
+  calibration and goal markets. See `docs/EVALUATION.md`.
+- Local run (as of 2026-12-12, OpenFootball-only copy): 4,487 matches on the common set.
+  Elo and Dixon-Coles are clearly better than the baseline (details in `NOTES.md`).
+- 114 tests passing.
 
 ## Phase 1 — Foundation & historical pipeline: built, awaiting your review
 

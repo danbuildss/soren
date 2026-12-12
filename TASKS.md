@@ -29,13 +29,15 @@
 - [ ] **(Dan)** Approve D-001 … D-003, D-005, D-006, D-008, D-009 (D-010–D-013 decided)
 
 ## Phase 2 — Statistical engine & backtest
-- [ ] League-frequency baseline
-- [ ] Elo ratings (own history) + draw model
-- [ ] Dixon-Coles via penaltyblog
-- [ ] Probability validation (all markets)
-- [ ] Walk-forward backtest with leakage tests
-- [ ] Scoring: Brier, log loss, RPS, calibration
-- [ ] Evaluation report (≥300 held-out matches), `docs/EVALUATION.md`
+- [x] League-frequency baseline
+- [x] Elo ratings (own history) + ordered-logit draw model
+- [x] Dixon-Coles via penaltyblog (time-decay weights)
+- [x] Probability validation (1X2, over 2.5, BTTS, scorelines)
+- [x] Walk-forward backtest with leakage tests
+- [x] Scoring: Brier, log loss, RPS, calibration, paired bootstrap
+- [x] Evaluation report code + `docs/EVALUATION.md`
+- [ ] **(Dan)** Run the `backtest` workflow on Supabase data
+- [ ] Commit the first real `reports/evaluation_en.1.md`
 
 ## Phase 3 — Live data & live forecasts
 - [x] Current-season fixtures + results sync — **free FPL feed instead of API-Football (D-010/D-011)**; brought forward 2026-12-12

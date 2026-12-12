@@ -5,6 +5,38 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-12 — Session 1, part 3: Phase 2 — models and backtest
+
+**Done**
+- PR #1 merged into `main`. Phase 2 built on a fresh branch from `main`.
+- Three models (`soren/models/`): league-frequency baseline, Soren's own Elo with an
+  ordered-logit draw model, and Dixon-Coles (penaltyblog) with time-decay weights.
+  They abstain instead of guessing; for example, Dixon-Coles abstains for a promoted club
+  with fewer than 6 recent matches.
+- Walk-forward backtest (`soren/evaluation/`): weekly blocks. Each block is refitted only
+  on results known before it started.
+- Scores: RPS, Brier, log loss, calibration table and ECE, over 2.5 and BTTS Brier, and a
+  paired bootstrap against the baseline.
+- `soren backtest run` command and a manual `backtest` workflow. With the store option,
+  backtest forecasts go into the append-only ledger, and a rerun adds nothing.
+- `docs/EVALUATION.md` written. 114 tests in total, 21 of them new. The new tests cover
+  leakage (changing future results leaves earlier forecasts unchanged), determinism,
+  valid probabilities and abstention.
+
+**Verified (as of 2026-12-12, local copy of the data: OpenFootball only, no FPL)**
+- Held-out 2014-15 → 2026-27: 4,610 matches; 4,487 forecast by all three models.
+- RPS on the common set: baseline 0.2326 · Elo 0.2010 · Dixon-Coles 0.2003 ·
+  uniform 0.2384. Elo and Dixon-Coles are both clearly better than the baseline, with
+  bootstrap intervals entirely below 0. Elo and Dixon-Coles are close to each other.
+- Goal markets: Dixon-Coles is barely better than the baseline on over 2.5 and not
+  better on both teams to score. We should not claim an edge there.
+- Run time: about 42 seconds.
+- The official numbers will come from the `backtest` workflow on Supabase. That data
+  includes this season's FPL results.
+
+**Changed along the way**
+- CI now installs the `models` extra (penaltyblog).
+
 ## 2026-12-12 — Session 1, part 2: connecting Supabase
 
 **Done**

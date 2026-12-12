@@ -5,6 +5,7 @@
     soren ingest current --competition en.1
     soren report coverage --competition en.1
     soren providers check
+    soren backtest run --competition en.1 [--from 2014-15] [--to 2025-26] [--store]
     soren status
 """
 
@@ -199,6 +200,56 @@ def cmd_providers_check(args) -> int:
     return 0 if all(r["ok"] is not False for r in results.values()) else 1
 
 
+def cmd_backtest_run(args) -> int:
+    from soren.db.connection import connect
+    from soren.evaluation.backtest import run_backtest
+    from soren.evaluation.data import load_finished
+    from soren.jobs.runs import job_run
+    from soren.models.dixon_coles import DixonColes
+    from soren.models.elo import Elo
+    from soren.models.frequency import LeagueFrequency
+    from soren.providers.openfootball import seasons_between
+    from soren.reports.evaluation import render_markdown, summarise
+
+    comp = get_competition(args.competition)
+    url = get_settings().require_db()
+    seasons = seasons_between(args.from_season, args.to_season or current_season())
+    # The baseline must come first: other models are compared against it.
+    models = [LeagueFrequency(), Elo(), DixonColes()]
+    with connect(url, autocommit=True) as runs_conn, connect(url) as conn:
+        try:
+            with job_run(runs_conn, f"backtest:{comp.code}", trigger=args.trigger,
+                         params={"seasons": seasons,
+                                 "models": [m.version_id for m in models]}) as run:
+                df = load_finished(conn, comp.code)
+                print(f"{len(df)} finished matches loaded "
+                      f"({df.season.min()} to {df.season.max()})")
+                res = run_backtest(df, models, seasons, comp.code, progress=print)
+                s = summarise(res)
+                run.summary.update({"held_out": s["held_out_matches"],
+                                    "common_subset": s["common_subset"]})
+                if args.store:
+                    from soren.evaluation.ledger import store_backtest
+
+                    stored = store_backtest(conn, res)
+                    run.summary["stored"] = stored
+                    print("stored in ledger (new rows):", stored)
+        except JobAlreadyRunningError as e:
+            print(f"skipped: {e}")
+            return 3
+    md = render_markdown(s, "the Soren database (finished matches only)")
+    out = Path(args.out or ROOT / "reports" / f"evaluation_{comp.code}.md")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(md)
+    print(md)
+    print(f"written to {out}")
+    if s["common_subset"] < args.min_matches:
+        print(f"error: only {s['common_subset']} matches in the common set; "
+              f"need at least {args.min_matches}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_status(args) -> int:
     from soren.db.connection import connect
 
@@ -245,6 +296,17 @@ def build_parser() -> argparse.ArgumentParser:
     pc = prov.add_parser("check", help="verify access to each data provider")
     pc.add_argument("--competition", default="en.1")
     pc.set_defaults(fn=cmd_providers_check)
+
+    bt = sub.add_parser("backtest").add_subparsers(dest="sub", required=True)
+    br = bt.add_parser("run", help="walk-forward backtest of all models + evaluation report")
+    br.add_argument("--competition", default="en.1")
+    br.add_argument("--from", dest="from_season", default="2014-15")
+    br.add_argument("--to", dest="to_season", help="last held-out season (default: current)")
+    br.add_argument("--store", action="store_true", help="write forecasts to the ledger")
+    br.add_argument("--min-matches", type=int, default=300)
+    br.add_argument("--out")
+    br.add_argument("--trigger", default="cli", choices=["cli", "manual", "schedule"])
+    br.set_defaults(fn=cmd_backtest_run)
 
     st = sub.add_parser("status", help="recent job runs")
     st.add_argument("--limit", type=int, default=20)

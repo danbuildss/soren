@@ -37,6 +37,10 @@ markers = [
     "db: needs a PostgreSQL database (TEST_DATABASE_URL)",
     "network: makes real network calls (skipped by default)",
 ]
+filterwarnings = [
+    # penaltyblog 1.13 sets ndarray.shape; harmless, fixed upstream later
+    "ignore:Setting the shape on a NumPy array:DeprecationWarning:penaltyblog",
+]
 
 [tool.ruff]
 line-length = 100
