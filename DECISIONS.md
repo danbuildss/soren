@@ -88,3 +88,13 @@ no sign-up; all current-season fixtures, UTC kickoff times and final scores. Cav
 formally documented API (validated defensively), terms to re-check before any commercial
 use. Plan: verify with `providers-check`, then build the current-season importer on it.
 Research models (D-007) must also be free under D-010.
+
+## D-012 — Start Phase 2 (statistical engine & backtest)
+Status: **Approved by Dan (2026-12-12, in chat):** "approve Phase 2".
+Scope as in `PLAN.md` Phase 2. Free tools only (D-010): penaltyblog is MIT-licensed.
+
+## D-013 — Branching: `main` + pull requests
+Status: **Requested by Dan (2026-12-12, in chat):** "why don't you give me PR? we don't
+have main". `main` created from an empty initial commit; work arrives through pull
+requests that Dan reviews and merges. After the first merge, `main` becomes the default
+branch (scheduled workflows run from the default branch).

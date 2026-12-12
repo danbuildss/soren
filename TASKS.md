@@ -26,7 +26,7 @@
 - [x] Run `ingest-history` into Supabase (2026-12-12: 17 seasons, 6,460 fixtures)
 - [ ] Add API-Football / Football-Data.org team ids to `config/teams/en.1.toml`
 - [ ] Fill in `docs/PROVIDERS.md`
-- [ ] **(Dan)** Approve D-001 … D-008
+- [ ] **(Dan)** Approve D-001 … D-003, D-005, D-006, D-008, D-009 (D-010–D-013 decided)
 
 ## Phase 2 — Statistical engine & backtest
 - [ ] League-frequency baseline

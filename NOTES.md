@@ -65,7 +65,12 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 - Coverage report now names the source of each warning and counts results confirmed by two
   sources (it previously showed OpenFootball's stale "90 missing" warning without context).
 
-**Next:** re-run `sync-current` to apply the half-time repair; then Phase 2 approval.
+- Re-run of `sync-current`: 45 half-time scores restored (5,717 again), 50 results
+  confirmed by two sources, 0 disagreements.
+- Dan approved Phase 2 (D-012) and asked for a PR; the repo had no `main` → created `main`
+  from an empty initial commit and opened the first PR (D-013).
+
+**Next:** Dan reviews/merges the PR; Phase 2 (models + backtest).
 
 ---
 

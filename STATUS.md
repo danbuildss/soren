@@ -1,6 +1,10 @@
 # Status
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-12 (evening)_
+
+**Now:** data foundation complete — 17 seasons + current season (free FPL feed) in Supabase,
+synced twice daily; 50 results confirmed by two sources. Phase 2 approved (D-012).
+First pull request open into the new `main` branch.
 
 ## Phase 1 — Foundation & historical pipeline: built, awaiting your review
 
