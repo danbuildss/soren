@@ -16,7 +16,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
-      - run: uv venv && uv pip install -e .
+      - run: uv venv --allow-existing && uv pip install -e .
       - name: Check providers
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
