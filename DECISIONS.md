@@ -49,13 +49,28 @@ Full detail, owners and exit checks: `PLAN.md`.
 6. End-to-end test & private beta
 7. Optional read-only Polymarket adapter
 
-## D-007 — LLM provider
+## D-007 — LLM provider for research
 Status: Deferred to Phase 4
 Model availability, search-tool support and pricing will be verified on the day of
 implementation, not assumed.
+Candidate raised by Dan (2026-12-12): **Grok API**, for its access to posts on X (fast
+injury/lineup/manager news). Proposed rules if chosen:
+- Research only. Grok never sets probabilities or match results.
+- A social-media post is a *lead*, not a fact. The Skeptic marks it "unconfirmed" until a
+  credible source (club, league, established outlet) confirms it; reports show which.
+- Every claim keeps its source link and time; posts are treated as untrusted text.
+- Daily AI spending cap in code; X/Grok terms of use checked before building.
 
 ## D-008 — Timeline
 Status: Proposed
 13 Dec: Phases 1–2 done (data, models, backtest report). First fully automatic matchday:
 Matchday 16 on 19 Dec 2026 (date from OpenFootball; confirm with API-Football). Doing the
 whole loop by 13 Dec would mean skipping testing, which the brief rules out.
+
+## D-009 — Second source for checking results
+Status: Proposed
+Football-Data.org was paused (browser safety warning, 2026-12-12). Results must still be
+checked by a second source before Soren scores itself. Proposal: in Phase 3, Claude
+researches 2–3 alternatives (official or established data providers only; licence,
+reliability and price checked and written up) and Dan picks one. Until then, results are
+single-source and labelled so. Social media is never used for results.
