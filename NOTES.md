@@ -18,7 +18,12 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 back. A new test stores a payload over 131,072 characters and does export → verify →
 restore. It fails on the old code and passes on the new one. 139 tests pass.
 
-**Next:** Dan merges, then runs `backup` again. A green run closes issue #8 on its own.
+**Result:** Dan merged pull request 9 and re-ran `backup` (run 48995561812, green):
+- Export, verify and upload all passed. The artifact `soren-backup-2` is 0.9 MB and is
+  kept until 2027-03-12.
+- Health: all 7 checks passed. For example, 6 matches in the next 48 hours are all
+  forecast.
+- Issue #8 closed itself at 16:07 UTC.
 
 ---
 

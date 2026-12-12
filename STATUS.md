@@ -1,11 +1,12 @@
 # Status
 
-_Last updated: 2026-12-12 16:05 UTC_
+_Last updated: 2026-12-12 16:10 UTC_
 
 **Now:** Soren is live (Phase 3) and its backend is hardened (D-015). The second free
-results source, football-data.co.uk (D-009), is merged. The first `backup` run (as of
-2026-12-12 15:59 UTC) failed its check step because of a bug in the checker. The fix is
-in an open pull request. Alert issue #8 is open, and it closes on the next green backup.
+results source, football-data.co.uk (D-009), is merged. Backups work. The first run
+failed because of a bug in the check step. After the fix, run 48995561812 (as of
+2026-12-12 16:07 UTC) passed export, verify and all health checks, and the alert issue
+closed itself. Weekly backups now run on Sundays at 03:23 UTC.
 The first unattended scheduled run is 22:47 UTC tonight.
 
 ## Backend hardening (D-015): built, awaiting merge and first runs

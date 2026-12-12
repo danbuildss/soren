@@ -60,7 +60,7 @@
 - [x] **(Dan)** Run `providers-check`; picked football-data.co.uk for D-009
 - [x] Build the second source (observations only; disagreement fails health)
 - [x] **(Dan)** Run `backup` once: failed at verify (large payloads), fixed
-- [ ] **(Dan)** Run `backup` again after the fix; issue #8 closes on success
+- [x] **(Dan)** Run `backup` again after the fix: green, issue #8 closed itself
 - [ ] Optional: map older seasons' football-data.co.uk names to confirm 17 seasons of history
 
 ## Phase 4 — Research agents
