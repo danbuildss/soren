@@ -139,6 +139,9 @@ def cmd_providers_check(args) -> int:
             attempt("api_football_season", lambda: api_football.check_season_access(
                 af, int(comp.providers["api_football"]),
                 datetime.now(UTC).date().isoformat()))
+            season = results["api_football_season"]
+            if season.get("ok") and season.get("season_access") is False:
+                season["ok"] = False  # the plan cannot read the season Soren needs
     else:
         results["api_football"] = {"ok": False, "error": "API_FOOTBALL_KEY not set"}
     if settings.football_data_org_token:

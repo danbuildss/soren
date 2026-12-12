@@ -25,11 +25,17 @@ without them would be stale by ~3 months. Recommendation: live forecasts require
 API-Football results through the last completed matchday; until then Soren abstains.
 
 ## D-004 — API-Football plan
-Status: Proposed
-Start on the Free plan to verify access with the `providers-check` workflow. Whether the
-Free plan covers the 2026-27 season has **not** been verified (the brief notes historical
-seasons are restricted). If it does not, upgrade to Pro ($16/month per the brief's research
-— re-check the price on the day before paying). No purchase without your go-ahead.
+Status: Proposed — **evidence in (2026-12-12)**
+`providers-check` result: the key works (Free plan, active, 100 requests/day), but
+API-Football refused this season: *"Free plans do not have access to this season, try
+from 2022 to 2024."* So the Free plan cannot give Soren current fixtures or results.
+Options:
+- **A. Upgrade to a paid plan before Phase 3** (the brief's research says Pro is
+  $16/month with 7,500 requests/day; re-check the price on API-Football's own pricing page
+  on the day). Within the $30/month cap.
+- B. Find another live-data provider (researched under D-009-style rules).
+Recommendation: A, but not yet — Phase 2 (models + backtest) runs on historical data and
+does not need it. Decide before Phase 3. No purchase without Dan's go-ahead.
 
 ## D-005 — Database layout and access
 Status: Proposed

@@ -37,7 +37,13 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
   nothing entered. It is an optional source, so it is paused; `providers-check` now reports
   a missing optional source as "skipped" instead of failing.
 
-**Next:** run `providers-check` to verify API-Football.
+- `providers-check` (verified live from GitHub Actions): OpenFootball OK; API-Football key
+  OK — Free plan, active, 100 requests/day. Current season 2026 (2026-08-21 .. 2027-05-30),
+  coverage flags all true. **But** `/fixtures` for 2026 was refused: "Free plans do not
+  have access to this season, try from 2022 to 2024." → D-004 updated with the evidence.
+- Bug of mine: that refusal still showed green. Fixed: a refused season now fails the check.
+
+**Next:** Dan to decide on D-004 (paid plan before Phase 3) and approve Phase 2.
 
 ---
 

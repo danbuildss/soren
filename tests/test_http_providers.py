@@ -209,3 +209,24 @@ def test_season_access_refused_by_plan_is_reported_not_raised():
     c.base_url = api_football.BASE_URL
     out = api_football.check_season_access(c, 39, "2026-12-12")
     assert out["season_access"] is False and "Free plans" in out["season_access_error"]
+
+
+def test_providers_check_fails_when_plan_cannot_read_current_season(monkeypatch, capsys):
+    from soren import cli
+    from soren.config import get_settings
+    from soren.providers import api_football
+    from soren.providers import openfootball as of
+
+    monkeypatch.setenv("API_FOOTBALL_KEY", "k")
+    get_settings.cache_clear()
+    monkeypatch.setattr(cli, "ProviderClient", lambda *a, **k: None)
+    monkeypatch.setattr(of, "fetch_season", lambda *a: type("R", (), {
+        "url": "u", "body": b"{}", "json": lambda self: {"matches": []}})())
+    monkeypatch.setattr(api_football, "make_client", lambda *a, **k: None)
+    monkeypatch.setattr(api_football, "check_status", lambda c: {"plan": "Free"})
+    monkeypatch.setattr(api_football, "check_season_access",
+                        lambda *a: {"season_access": False, "season_access_error": "plan"})
+    try:
+        assert cli.main(["providers", "check"]) == 1
+    finally:
+        get_settings.cache_clear()
