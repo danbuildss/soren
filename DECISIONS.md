@@ -98,3 +98,24 @@ Status: **Requested by Dan (2026-12-12, in chat):** "why don't you give me PR? w
 have main". `main` created from an empty initial commit; work arrives through pull
 requests that Dan reviews and merges. After the first merge, `main` becomes the default
 branch (scheduled workflows run from the default branch).
+
+## D-014 — Start Phase 3 (live forecasts and automatic scoring)
+Status: Proposed (2026-12-12). Needs Dan's approval.
+Phase 2 is done. The models clearly beat the baseline on 4,575 past matches
+(`reports/evaluation_en.1.md`, as of 2026-12-12). Proposal for Phase 3:
+- **Daily forecast job** (GitHub Actions, free). It forecasts every fixture in the next
+  7 days with all three models and stores each forecast in the ledger as `kind='live'`.
+  The database stamps the time and rejects anything at or after kickoff. A new revision
+  is written only when the inputs change, such as a new result elsewhere or a moved
+  kickoff.
+- **Abstain when the data is stale** (replaces the API-Football wording of D-003): no
+  live forecast if the last FPL sync is older than 36 hours, or if any match before the
+  cutoff is still missing its result.
+- **Automatic scoring**: when FPL shows a final score, record a resolution, then score
+  every forecast for that match (Brier, log loss, RPS). Postponed matches void their
+  forecasts. Until D-009 adds a second free source, a result is labelled
+  "single source (FPL)".
+- **No publishing yet.** Forecasts are stored and visible in reports; Telegram is
+  Phase 5. The models are unchanged from v0.1.0, and Soren still never says "bet".
+- **Target:** Matchday 16 (from 19 Dec 2026), forecast before kickoff and scored
+  automatically afterwards. Free services only (D-010).
