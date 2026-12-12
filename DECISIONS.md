@@ -166,8 +166,9 @@ Proposal:
 Why: it tells us honestly how good Soren is, and whether a future model change narrows
 the gap. Free (D-010).
 
-## D-017 — Private MVP: read-only Telegram bot, no LLM
-Status: Proposed (2026-12-12)
+## D-017 — Private MVP: read-only Telegram bot
+Status: **Approved by Dan (2026-12-12, in chat):** "approve D-017 and D-018".
+Chat in plain language was added by D-019; the commands stay as the no-AI fallback.
 A thin slice of Phase 5, so Dan can use Soren from his phone this weekend. Full detail
 in `BUILD_PLAN.md`.
 - Commands `/today /match /performance /status /sources /help`, answered only from the
@@ -185,9 +186,28 @@ Exit check: Dan gets `/today` on his phone; a non-listed account gets nothing el
 briefing arrives once; tests and CI green.
 
 ## D-018 — More frequent `sync-current` runs, so a dropped GitHub schedule costs little
-Status: Proposed (2026-12-12)
+Status: **Approved by Dan (2026-12-12, in chat):** "approve D-017 and D-018".
 GitHub can skip scheduled runs (reported by Aeon's maintainers; see
 `research/AGENT_ARCHITECTURE.md`). Run `sync-current` every 3 hours instead of twice a
 day. Every step is idempotent, and forecasts get a new revision only when their inputs
 change. Free budgets hold: FPL at most 16 of 100 requests a day, football-data.co.uk 8 of
 20.
+
+## D-019 — Plain-language chat in Telegram through Bankr's AI service (paid, capped)
+Status: **Approved by Dan (2026-12-12, in chat):** "approve Bankr AI for chat, $5 a day".
+This is a deliberate **exception to D-010** (no paid services), for chat only.
+- **Provider:** Bankr LLM Gateway, `https://llm.bankr.bot` (Anthropic-compatible, per
+  Aeon's integration code). Uses Bankr's **LLM key only** (`bk_…`), stored as the GitHub
+  secret `BANKR_LLM_KEY`. Bankr's trading and wallet API is never used or stored.
+- **Daily cap: $5 (UTC day), enforced in code.**
+  - The cost of every call is estimated from its token counts at deliberately high
+    prices, logged in `ai_usage`, and summed before each call.
+  - At the cap, chat switches to the no-AI replies until midnight UTC.
+  - There is also a hard limit on questions per day.
+- **The AI never makes numbers.** Soren gives it facts from the database. It may only
+  repeat those facts in words.
+  - A grounding check rejects any answer containing a number that is not in the facts or
+    the question; the plain template reply is sent instead.
+  - It never writes probabilities, results or ledger rows, and has no tools.
+- **Privacy:** Dan's question and Soren's own numbers are sent to Bankr. Nothing else.
+- Only allowlisted Telegram users can trigger a call.

@@ -20,10 +20,19 @@
 
 ## Budgets
 - Hard daily request budget per provider, counting retries.
-- Daily AI spending cap (Phase 4).
+- Daily AI spending cap: $5 estimated per UTC day for the Telegram chat (D-019).
 
-## Telegram (Phase 5)
-- Allowlisted user ids only; everyone else gets no data.
+## Telegram (D-017, D-019)
+- Allowlisted user ids only, private chats only; everyone else gets one "private bot"
+  notice and no data. Groups are ignored.
+- The bot is read-only: it reads the database, it never changes forecasts or results.
+- The bot token is part of every Telegram URL, so errors are rebuilt without the URL; a
+  test checks the token never appears in an error.
+- Message text is never stored or logged. Chat tables are left out of backups, because
+  backups are GitHub artifacts and the repository is public.
+- AI chat: only Bankr's AI key (`BANKR_LLM_KEY`) is used, never its trading/wallet API.
+  The AI sees the question and database facts only, has no tools, and its answers pass
+  a grounding check on every number. Daily cap $5 (estimated) plus 200 calls.
 
 ## Never built
 Trading, wagering, wallets, deposits, account credentials for betting sites.

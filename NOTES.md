@@ -5,6 +5,37 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-12 — Session 1, part 12: the Telegram bot (D-017, D-018, D-019)
+
+**Asked:** Dan approved D-017 and D-018, and Bankr's AI for typed questions at $5 a day
+(written up as D-019).
+
+**Done**
+- `soren/telegram/`: Bot API client, commands, typed questions, daily briefing.
+- Migration `0004`: bot state, updates (no message text), sent log (one briefing per
+  day, enforced by a unique index), `ai_usage`.
+- AI chat (D-019): one Bankr call per question, no tools. Every number in the answer must
+  be in the facts or the question, or the plain data reply is sent instead. The
+  estimated cost is logged; no call can take the day past $5, or past 200 calls.
+- `telegram-poll` workflow (every 10 min, listens 2 min); briefing step and 3-hourly
+  schedule in `sync-current`; health check for the bot once it has run.
+- 14 new bot tests plus a backup guard test; 154 tests pass; ruff clean.
+
+**Found and decided**
+- Backups are GitHub artifacts and the repository is public, so anyone signed in to
+  GitHub can download them. Chat tables are therefore **not** backed up, and message
+  text is never stored. A test now requires every table to be backed up or deliberately
+  excluded.
+- The Bankr endpoint and model names come from Aeon's code (`https://llm.bankr.bot`,
+  Anthropic-style API). They are not yet tested live: the first real question will tell.
+  If it fails, the bot falls back to plain data and logs the error kind.
+- The cost estimate uses high prices on purpose ($5/$25 per million tokens), so the real
+  spend should be below the logged figure. Check against Bankr's credit page.
+
+**Next:** Dan merges, runs `db-migrate`, adds the secrets; then check the first replies.
+
+---
+
 ## 2026-12-12 — Session 1, part 11: competitive and engineering research
 
 **Asked** (Dan's research brief): study the Tier 1–4 references in their code, not only

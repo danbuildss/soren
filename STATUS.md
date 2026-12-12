@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-12 17:16 UTC_
+_Last updated: 2026-12-12 20:25 UTC_
 
 **Now:** Soren is live (Phase 3) and its backend is hardened (D-015). The second free
 results source, football-data.co.uk (D-009), is merged. Backups work. The first run
@@ -9,9 +9,15 @@ failed because of a bug in the check step. After the fix, run 48995561812 (as of
 closed itself. Weekly backups now run on Sundays at 03:23 UTC.
 The first unattended scheduled run is 22:47 UTC tonight.
 
-**Research done** (`research/`, `BUILD_PLAN.md`). Proposed next: D-017, a private
-read-only Telegram MVP with no LLM, this weekend; D-018, syncing every 3 hours; D-016,
-the market yardstick. All three wait for Dan's approval.
+**Research done** (`research/`, `BUILD_PLAN.md`). Dan approved D-017 (private read-only
+Telegram bot), D-018 (sync every 3 hours) and D-019 (typed questions through Bankr's AI,
+capped at $5 a day). D-016 (the market yardstick) still waits for Dan.
+
+## Telegram bot (D-017, D-018, D-019): built, awaiting merge and setup
+- Commands, typed questions (AI with a number check and a $5/day cap), daily briefing.
+- Private: allowlisted user ids only. Read-only. Message text is never stored.
+- To go live: merge, run `db-migrate` (migration `0004`), add the secrets
+  (`docs/TELEGRAM.md` → Setup).
 
 ## Backend hardening (D-015): built, awaiting merge and first runs
 - `soren health` in `sync-current` and `backup`; alerts as GitHub issues (email).

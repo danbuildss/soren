@@ -44,17 +44,20 @@ grounding; The Open Model: experiment log and freshness checks).
 | 3 Research | `soren/research/` | Not started (Phase 4; needs D-007 and a free LLM) |
 | 4 Verification | `soren/ops/health.py`, `.github/actions/alert` | **Built** (D-015): health check plus GitHub-issue alerts |
 | 5 Memory | `migrations/0001-0003`, `soren/ops/backup.py` | **Built**: ledger with DB-enforced immutability; weekly verified backup |
-| 6 Distribution | `soren/cli.py`, `soren/reports/` | CLI and reports built. **Telegram: proposed MVP (D-017)** |
+| 6 Distribution | `soren/cli.py`, `soren/reports/`, `soren/telegram/` | CLI and reports built. **Telegram bot built (D-017, D-019)**, awaiting merge and setup |
 
-## Target components for the MVP (proposed, D-017, not built)
+## Telegram MVP components (approved D-017/D-018/D-019, built 2026-12-12)
 
 | Component | Where | Notes |
 |---|---|---|
-| `soren/telegram/` | Python, no LLM | Thin Bot API client (httpx, `sendMessage`, `getUpdates`); command parsing; replies rendered only from DB queries |
-| `telegram_state` (new migration `0004`) | Postgres | Update offset, allowlisted user ids, sent-message log (so nothing is sent twice) |
-| `telegram-poll.yml` | GitHub Actions | Every ~10 min with debt-style catch-up. Answers `/today /match /performance /status /sources` |
-| Briefing step | in `sync-current` | After the morning run: today's fixtures with probabilities, and yesterday's scored results. Behind `TELEGRAM_ENABLED` (off by default) |
-| Allowlist | GitHub secret `TELEGRAM_ALLOWED_USER_IDS` | Checks the **user** id, not only the chat. Unknown users get no answer |
+| `soren/telegram/api.py` | Python | Thin Bot API client (httpx: `getUpdates`, `sendMessage`); validates payloads; the token never appears in errors |
+| `soren/telegram/content.py` | Python, no AI | Replies and briefing rendered only from DB queries (`reports.live.gather`, health check); also the "facts" text for the AI |
+| `soren/telegram/chat.py` | Bankr AI gateway (D-019) | One call per typed question, no tools; grounding check on numbers; $5/day estimated cap logged in `ai_usage` |
+| `soren/telegram/bot.py` | Python | Allowlist, dedupe, commands, fallback replies, briefing |
+| Migration `0004` | Postgres | `telegram_state` (offset), `telegram_updates` (no message text), `telegram_sent` (one briefing per day, enforced), `ai_usage` |
+| `telegram-poll.yml` | GitHub Actions | Every 10 min, listening 2 min. Answers `/today /match /performance /status /sources /help` and typed questions |
+| Briefing step | in `sync-current` | First run after 06:00 UTC: today's fixtures with probabilities, yesterday's scored results. Behind `TELEGRAM_ENABLED` |
+| Allowlist | GitHub secret `TELEGRAM_ALLOWED_USER_IDS` | Checks the **user** id, private chats only. Unknown users get one notice with their id, no data |
 
 ## Key design rules
 
@@ -103,5 +106,7 @@ daily budget logged in `api_requests`, and a single transaction per batch.
 Foundation (`0001`): competitions, seasons, teams, provider_mappings, source_snapshots,
 fixtures, fixture_observations, data_quality_issues, agent_runs, api_requests.
 Ledger (`0002`): model_versions, forecasts, resolutions, evaluations.
-Proposed next: `telegram_state` (D-017), `market_odds` (D-016, evaluation only).
-Later phases: research_runs, evidence (with the time it was seen), ai_usage.
+Telegram and AI (`0004`, D-017/D-019): telegram_state, telegram_updates, telegram_sent,
+ai_usage.
+Proposed next: `market_odds` (D-016, evaluation only).
+Later phases: research_runs, evidence (with the time it was seen).

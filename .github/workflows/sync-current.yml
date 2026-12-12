@@ -1,11 +1,13 @@
 # Current-season fixtures and results from the free FPL feed (D-011), confirmed by
 # football-data.co.uk (D-009); then (Phase 3, D-014): score finished matches, store live
-# forecasts for the next 7 days, report, health check (D-015).
+# forecasts for the next 7 days, report, health check (D-015); Telegram briefing (D-017).
 name: sync-current
 on:
   schedule:
-    - cron: "17 7 * * *"    # every morning 07:17 UTC (overnight results)
-    - cron: "47 22 * * *"   # every evening 22:47 UTC (same-day results)
+    # Every 3 hours (D-018): results arrive within hours, and a dropped GitHub tick costs
+    # 3 hours instead of half a day. Budgets: FPL at most 16 of 100 requests a day,
+    # football-data.co.uk at most 8 of 20.
+    - cron: "17 */3 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -44,6 +46,13 @@ jobs:
       - if: ${{ !cancelled() }}
         run: uv run soren report live --competition en.1
       - run: uv run soren report coverage
+      - name: Telegram briefing (once a day, from 06:00 UTC; only if TELEGRAM_ENABLED is 1)
+        if: ${{ !cancelled() && vars.TELEGRAM_ENABLED == '1' }}
+        env:
+          TELEGRAM_ENABLED: ${{ vars.TELEGRAM_ENABLED }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ALLOWED_USER_IDS: ${{ secrets.TELEGRAM_ALLOWED_USER_IDS }}
+        run: uv run soren telegram briefing --competition en.1 --trigger "$TRIGGER"
       - name: Health check (fails the run if forecasts or data are stale)
         if: ${{ !cancelled() }}
         run: uv run soren health --competition en.1

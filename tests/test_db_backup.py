@@ -11,7 +11,13 @@ import pytest
 from soren.db.connection import connect
 from soren.db.migrate import migrate
 from soren.live.resolve import resolve
-from soren.ops.backup import TABLES, export_backup, restore_backup, verify_backup
+from soren.ops.backup import (
+    NOT_BACKED_UP,
+    TABLES,
+    export_backup,
+    restore_backup,
+    verify_backup,
+)
 from tests.test_db_live import World, live
 
 pytestmark = pytest.mark.db
@@ -103,3 +109,13 @@ def test_backup_with_a_very_large_payload_verifies_and_restores(aconn, tmp_path)
     got = aconn.execute(
         "select payload from soren.source_snapshots where resource = 'big'").fetchone()["payload"]
     assert got == json.loads(big)
+
+
+@pytest.mark.db
+def test_every_table_is_backed_up_or_deliberately_left_out(aconn):
+    tables = {r["table_name"] for r in aconn.execute(
+        "select table_name from information_schema.tables where table_schema='soren' "
+        "and table_type='BASE TABLE'").fetchall()}
+    assert tables == set(TABLES) | NOT_BACKED_UP
+    # chat ids and message text never go into the (publicly downloadable) backups
+    assert not NOT_BACKED_UP & set(TABLES)

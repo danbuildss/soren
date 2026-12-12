@@ -12,6 +12,7 @@
     soren health --competition en.1
     soren backup export --out DIR | verify DIR | restore DIR --database-url ADMIN_URL
     soren backtest run --competition en.1 [--from 2014-15] [--to 2025-26] [--store]
+    soren telegram poll [--listen SECONDS] | briefing --competition en.1
     soren status
 """
 
@@ -366,6 +367,57 @@ def cmd_health(args) -> int:
     return 1 if failed else 0
 
 
+def _telegram(args, job: str, work) -> int:
+    from soren.db.connection import connect
+    from soren.jobs.runs import job_run
+    from soren.ops.health import run_health
+    from soren.telegram.api import TelegramAPI
+    from soren.telegram.bot import Context
+    from soren.telegram.settings import bot_settings
+
+    s = bot_settings()
+    if not s.token:
+        print("skipped: TELEGRAM_BOT_TOKEN is not set")
+        return 0
+    if not s.allowed_user_ids:
+        print("warning: TELEGRAM_ALLOWED_USER_IDS is empty, so nobody gets answers")
+    comp = get_competition(args.competition)
+    url = get_settings().require_db()
+    api = TelegramAPI(s.token)
+    try:
+        with connect(url, autocommit=True) as runs_conn, connect(url, autocommit=True) as conn:
+            model_ids = [m.version_id for m in _default_models()]
+            ctx = Context(conn, s, comp.code,
+                          lambda: run_health(conn, comp.code, current_season(), model_ids))
+            try:
+                with job_run(runs_conn, job, trigger=args.trigger) as run:
+                    run.summary.update(work(api, ctx))
+                    print(json.dumps(run.summary))   # counts only, never message text
+            except JobAlreadyRunningError as e:
+                print(f"skipped: {e}")
+    finally:
+        api.close()
+    return 0
+
+
+def cmd_telegram_poll(args) -> int:
+    from soren.telegram.bot import poll
+
+    return _telegram(args, "telegram_poll",
+                     lambda api, ctx: poll(api, ctx, listen_seconds=args.listen))
+
+
+def cmd_telegram_briefing(args) -> int:
+    from soren.telegram.bot import send_briefings
+    from soren.telegram.settings import bot_settings
+
+    if not bot_settings().briefings_enabled:
+        print("skipped: briefings are off (set repository variable TELEGRAM_ENABLED to 1)")
+        return 0
+    return _telegram(args, "telegram_briefing",
+                     lambda api, ctx: send_briefings(api, ctx, datetime.now(UTC)))
+
+
 def cmd_backup_export(args) -> int:
     from soren.db.connection import connect
     from soren.ops.backup import export_backup
@@ -499,6 +551,18 @@ def build_parser() -> argparse.ArgumentParser:
     hc = sub.add_parser("health", help="fail if data, jobs or forecasts are not healthy")
     hc.add_argument("--competition", default="en.1")
     hc.set_defaults(fn=cmd_health)
+
+    tg = sub.add_parser("telegram").add_subparsers(dest="sub", required=True)
+    tp = tg.add_parser("poll", help="answer new Telegram messages (private bot, D-017)")
+    tp.add_argument("--competition", default="en.1")
+    tp.add_argument("--listen", type=int, default=0,
+                    help="keep listening this many seconds (replies within seconds)")
+    tp.add_argument("--trigger", default="cli")
+    tp.set_defaults(fn=cmd_telegram_poll)
+    tb = tg.add_parser("briefing", help="send today's briefing once per day")
+    tb.add_argument("--competition", default="en.1")
+    tb.add_argument("--trigger", default="cli")
+    tb.set_defaults(fn=cmd_telegram_briefing)
 
     st = sub.add_parser("status", help="recent job runs")
     st.add_argument("--limit", type=int, default=20)

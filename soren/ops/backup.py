@@ -21,9 +21,16 @@ TABLES = [
     "schema_migrations", "competitions", "seasons", "teams", "provider_mappings",
     "source_snapshots", "fixtures", "fixture_observations", "data_quality_issues",
     "agent_runs", "api_requests", "model_versions", "forecasts", "resolutions",
-    "evaluations",
+    "evaluations", "telegram_state", "ai_usage",
 ]
+# Never backed up: backups are GitHub artifacts and the repository is public, so anyone
+# signed in to GitHub can download them. These tables hold chat ids and message text;
+# losing them in a disaster costs nothing that matters (at worst one repeated briefing).
+NOT_BACKED_UP = {"telegram_updates", "telegram_sent"}
 FORMAT = "soren-backup/1"
+# Tables added after the first backups were taken: an older backup without them is still
+# valid, and restoring it leaves them empty.
+ADDED_LATER = {"telegram_state", "ai_usage"}
 # Snapshot payloads (whole API responses as jsonb) are far larger than the csv
 # module's default 131,072-character field limit, so lift it for row counting.
 CSV_FIELD_LIMIT = 2**31 - 1
@@ -63,7 +70,7 @@ def verify_backup(backup_dir: Path) -> dict:
     manifest = json.loads((backup_dir / "manifest.json").read_text())
     if manifest.get("format") != FORMAT:
         raise ValueError(f"unknown backup format {manifest.get('format')!r}")
-    missing = [t for t in TABLES if t not in manifest["tables"]]
+    missing = [t for t in TABLES if t not in manifest["tables"] and t not in ADDED_LATER]
     if missing:
         raise ValueError(f"backup is missing tables: {', '.join(missing)}")
     for meta in manifest["tables"].values():
@@ -92,8 +99,8 @@ def restore_backup(conn, backup_dir: Path) -> dict:
                 raise ValueError(f"soren.{t} is not empty; restore only into an empty database")
         conn.execute("set local session_replication_role = replica")
         for t in TABLES:
-            if t == "schema_migrations":
-                continue
+            if t == "schema_migrations" or t not in manifest["tables"]:
+                continue   # a table added after this backup was taken stays empty
             meta = manifest["tables"][t]
             with gzip.open(backup_dir / meta["file"], "rb") as fh, conn.cursor() as cur:
                 with cur.copy(f"copy soren.{t} from stdin with (format csv, header true)") as cp:
