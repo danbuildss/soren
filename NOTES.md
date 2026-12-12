@@ -5,6 +5,16 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-12 — Session 1, part 13: bot setup, and a reply that did not arrive
+
+- Dan ran `db-migrate` (0004 applied, run 49026755336) and added the bot secrets.
+- Poll run 49031031794 received Dan's `/today` and handled it as a command, but no reply
+  reached Telegram. The log showed counts only, so Telegram's reason was invisible.
+- Fix: a refused reply now fails the run (red) and the log shows Telegram's reason (never
+  the token or message text) and the bot's public @name.
+
+---
+
 ## 2026-12-12 — Session 1, part 12: the Telegram bot (D-017, D-018, D-019)
 
 **Asked:** Dan approved D-017 and D-018, and Bankr's AI for typed questions at $5 a day

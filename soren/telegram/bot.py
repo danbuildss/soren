@@ -37,6 +37,7 @@ class Context:
     competition: str
     health: Callable[[], list]         # returns health checks (called only when needed)
     llm_transport: httpx.BaseTransport | None = None
+    send_errors: list[str] = field(default_factory=list)   # Telegram's reasons, no text
     _data: dict | None = field(default=None, repr=False)
 
     def data(self) -> dict:
@@ -70,12 +71,15 @@ def _record(conn, u: Update, allowed: bool) -> bool:
 
 
 def _send(api: TelegramAPI, conn, chat_id: int, text: str, kind: str,
-          update_id: int | None = None, briefing_date=None) -> bool:
+          update_id: int | None = None, briefing_date=None,
+          errors: list[str] | None = None) -> bool:
     try:
         api.send_message(chat_id, text)
         ok, err = True, None
     except TelegramError as e:
         ok, err = False, str(e)[:500]
+        if errors is not None:
+            errors.append(err)
     conn.execute(
         "insert into soren.telegram_sent (chat_id, kind, update_id, briefing_date, text, ok, "
         "error) values (%s, %s, %s, %s, %s, %s, %s)",
@@ -149,7 +153,7 @@ def handle(api: TelegramAPI, ctx: Context, u: Update) -> str:
                             "kind='unknown_user' limit 1", (m.chat.id,)).fetchone()
         if not told:
             _send(api, conn, m.chat.id, PRIVATE.format(uid=user.id), "unknown_user",
-                  u.update_id)
+                  u.update_id, errors=ctx.send_errors)
         how = "refused"
     else:
         try:
@@ -160,7 +164,7 @@ def handle(api: TelegramAPI, ctx: Context, u: Update) -> str:
         except Exception as e:   # never leave the owner without a reply
             reply, how = ("Sorry, something went wrong reading Soren's data. It has been "
                           "logged."), f"error_{type(e).__name__}"
-        _send(api, conn, m.chat.id, reply, "reply", u.update_id)
+        _send(api, conn, m.chat.id, reply, "reply", u.update_id, errors=ctx.send_errors)
     conn.execute("update soren.telegram_updates set handled_as=%s where update_id=%s",
                  (how, u.update_id))
     return how
@@ -184,7 +188,16 @@ def poll(api: TelegramAPI, ctx: Context, listen_seconds: int = 0,
             _save_offset(ctx.conn, u.update_id + 1)
             ctx._data = None   # fresh data for the next message
         if clock() >= deadline:
-            return summary
+            return _with_errors(summary, ctx)
+
+
+def _with_errors(summary: dict, ctx: Context) -> dict:
+    """A reply that Telegram refused marks the run failed, with Telegram's reason (which
+    never contains the token or the message text), so the log says what went wrong."""
+    if ctx.send_errors:
+        summary["send_errors"] = sorted(set(ctx.send_errors))[:5]
+        summary["failed"] = f"{len(ctx.send_errors)} message(s) not delivered"
+    return summary
 
 
 def send_briefings(api: TelegramAPI, ctx: Context, now: datetime,
@@ -195,7 +208,7 @@ def send_briefings(api: TelegramAPI, ctx: Context, now: datetime,
     if now.hour < earliest_hour_utc:
         return {"skipped": "too_early"}
     today_uk = now.astimezone(content._tz(s.timezone)).date()
-    out = {"sent": 0, "already": 0, "failed": 0, "nothing_to_say": 0}
+    out = {"sent": 0, "already": 0, "not_delivered": 0, "nothing_to_say": 0}
     text = content.render_briefing(ctx.data(), s.timezone, today_uk)
     for uid in sorted(s.allowed_user_ids):
         done = conn.execute(
@@ -205,11 +218,12 @@ def send_briefings(api: TelegramAPI, ctx: Context, now: datetime,
             out["already"] += 1
         elif text is None:
             out["nothing_to_say"] += 1
-        elif _send(api, conn, uid, text, "briefing", briefing_date=today_uk):
+        elif _send(api, conn, uid, text, "briefing", briefing_date=today_uk,
+                   errors=ctx.send_errors):
             out["sent"] += 1
         else:
-            out["failed"] += 1
-    return out
+            out["not_delivered"] += 1
+    return _with_errors(out, ctx)
 
 
 __all__ = ["Context", "handle", "poll", "send_briefings"]

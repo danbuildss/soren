@@ -97,6 +97,11 @@ class TelegramAPI:
                     updates.append(Update(update_id=uid))
         return updates
 
+    def username(self) -> str:
+        result = self._call("getMe", {})
+        name = result.get("username") if isinstance(result, dict) else None
+        return str(name) if name else "unknown"
+
     def send_message(self, chat_id: int, text: str) -> None:
         self._call("sendMessage", {"chat_id": chat_id, "text": clip(text),
                                    "disable_web_page_preview": True})

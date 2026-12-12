@@ -54,6 +54,9 @@ class FakeTelegram:
             # Like Telegram: everything at or after the offset is served again.
             return httpx.Response(200, json={"ok": True, "result": [
                 u for u in self.queue if off is None or u["update_id"] >= off]})
+        if request.url.path.endswith("/getMe"):
+            return httpx.Response(200, json={"ok": True, "result": {"id": 1, "is_bot": True,
+                                                                     "username": "SorenTestBot"}})
         if self.fail_send:
             return httpx.Response(403, json={"ok": False,
                                              "description": "Forbidden: bot was blocked"})
@@ -102,6 +105,10 @@ def test_token_never_appears_in_errors():
     with pytest.raises(TelegramError) as e:
         api.send_message(1, "hi")
     assert "Unauthorized" in str(e.value) and "SECRET" not in str(e.value)
+
+
+def test_bot_username_is_read_for_the_log():
+    assert FakeTelegram().api().username() == "SorenTestBot"
 
 
 def test_malformed_update_is_skipped_but_offset_advances():
@@ -289,7 +296,11 @@ def test_failed_briefing_is_retried_later(aconn, world):
     at = datetime(day.year, day.month, day.day, 9, 17, tzinfo=UTC)
     if content.render_briefing(ctx.data(), "Europe/London", at.date()) is None:
         pytest.skip("first fixture falls on the UK date boundary")
-    assert send_briefings(tg.api(), ctx, at)["failed"] == 1
+    out = send_briefings(tg.api(), ctx, at)
+    assert out["not_delivered"] == 1 and out["failed"] == "1 message(s) not delivered"
+    assert "Forbidden: bot was blocked" in out["send_errors"][0]
+    assert "SECRET" not in str(out)
+    ctx.send_errors.clear()
     row = sent_rows(aconn, "briefing")[0]
     assert not row["ok"] and "blocked" in row["error"] and "SECRET" not in row["error"]
     tg.fail_send = False
@@ -310,3 +321,14 @@ def test_health_checks_the_bot_only_once_it_has_run(aconn, world):
                   "now()-interval '10 minutes')")
     h = {c.name: c for c in run_health(aconn, "en.1", SEASON, ids)}
     assert h["telegram bot"].ok
+
+
+@pytest.mark.db
+def test_undelivered_reply_fails_the_run_with_telegrams_reason(aconn, world):
+    tg = FakeTelegram(fail_send=True)
+    tg.message(OWNER, "/today")
+    out = poll(tg.api(), ctx_for(aconn))
+    assert out["failed"] == "1 message(s) not delivered"
+    assert out["send_errors"] == ["telegram api: sendMessage refused (HTTP 403): "
+                                  "Forbidden: bot was blocked"]
+    assert "Team-A" not in str(out) and "SECRET" not in str(out)

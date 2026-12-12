@@ -391,8 +391,12 @@ def _telegram(args, job: str, work) -> int:
                           lambda: run_health(conn, comp.code, current_season(), model_ids))
             try:
                 with job_run(runs_conn, job, trigger=args.trigger) as run:
-                    run.summary.update(work(api, ctx))
-                    print(json.dumps(run.summary))   # counts only, never message text
+                    print(f"bot: @{api.username()}")   # public name, to check the right bot
+                    try:
+                        run.summary.update(work(api, ctx))
+                    finally:
+                        # counts and Telegram's error reasons only, never message text
+                        print(json.dumps(run.summary, default=str))
             except JobAlreadyRunningError as e:
                 print(f"skipped: {e}")
     finally:
