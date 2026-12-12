@@ -5,6 +5,37 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-12 — Session 1, part 2: connecting Supabase
+
+**Done**
+- Dan created the Supabase project `soren` (region eu-west-1) and the `soren_app` login.
+- GitHub Secrets added: `DATABASE_ADMIN_URL` (admin, migrations only) and `DATABASE_URL`
+  (`soren_app`, everyday jobs).
+- `db-migrate` workflow: all three migrations applied in Supabase; `soren_app` grants applied.
+- `ingest-history` workflow: 17 seasons / 6,460 fixtures / 6,130 with results loaded into
+  Supabase in ~40 seconds — same numbers as the local test run.
+
+**Problems and fixes**
+- CI failed on GitHub: `uv venv` clashed with the environment setup-uv already creates →
+  `--allow-existing`. Then a too-long line from an unchecked edit → fixed; rule re-learned:
+  run `ruff` after every edit, not just before the first commit.
+- First `db-migrate` failed with "password authentication failed": the main database
+  password in `DATABASE_ADMIN_URL` did not match → Dan reset it to letters+numbers only and
+  updated the secret → green. (Supabase's placeholder is `[YOUR-DATABASE-PASSWORD]`.)
+- First `ingest-history` ran 19 minutes and was cancelled: writes went row by row
+  (~20,000 network round trips from GitHub to Supabase in Ireland). Local testing hid this
+  because the database was on the same machine. → Batched writes per season (now ~40 s for
+  everything). Seasons it had already saved were kept, and the re-run left them unchanged.
+- Cancelled runs leave a "running" job record; stale timeout lowered from 2 h to 25 min
+  (must stay longer than the 20-minute workflow timeout).
+- Workflow logs showed no progress (Python output buffering) → `PYTHONUNBUFFERED=1`.
+
+**Lesson:** test performance against a remote database, not only a local one.
+
+**Next:** API-Football key → `API_FOOTBALL_KEY` secret → `providers-check`.
+
+---
+
 ## 2026-12-12 — Session 1: foundation & historical data
 
 **Asked:** Dan sent the founding brief (`docs/BRIEF.md`) and asked to start with the

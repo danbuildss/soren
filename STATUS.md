@@ -21,7 +21,7 @@ Done and verified in this session:
 Not done / blocked:
 - Live API-Football and Football-Data.org access: no keys yet, and the build sandbox's
   network does not allow those hosts. Verify via the `providers-check` workflow.
-- No Supabase project connected yet; the pipeline has only run against a local database.
+- Supabase connected (2026-12-12): migrations applied, 17 seasons loaded via GitHub Actions.
 - Phases 2–6 not started (see `DECISIONS.md` D-006).
 
 ## Next

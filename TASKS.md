@@ -17,13 +17,13 @@
 
 ## Phase 1b — Connect services ⏳
 - [x] **(Dan)** Create Supabase project `soren` (2026-12-12)
-- [ ] **(Dan)** Create `soren_app` database login
+- [x] **(Dan)** Create `soren_app` database login
 - [ ] **(Dan)** API-Football account + key (free plan)
 - [ ] **(Dan)** Football-Data.org account + token (free plan)
-- [ ] **(Dan)** Add 4 GitHub Secrets
-- [ ] Run `db-migrate` workflow
+- [ ] **(Dan)** Add 4 GitHub Secrets — 2 of 4 done (`DATABASE_ADMIN_URL`, `DATABASE_URL`)
+- [x] Run `db-migrate` workflow (2026-12-12, all 3 migrations applied)
 - [ ] Run `providers-check`; confirm free-plan coverage of 2026-27 (D-004)
-- [ ] Run `ingest-history` into Supabase; commit coverage report
+- [x] Run `ingest-history` into Supabase (2026-12-12: 17 seasons, 6,460 fixtures)
 - [ ] Add API-Football / Football-Data.org team ids to `config/teams/en.1.toml`
 - [ ] Fill in `docs/PROVIDERS.md`
 - [ ] **(Dan)** Approve D-001 … D-008
