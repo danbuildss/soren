@@ -165,7 +165,9 @@ def test_providers_check_treats_missing_optional_source_as_skipped(monkeypatch, 
 
     monkeypatch.setattr(of, "fetch_season", lambda *a: type("R", (), {
         "url": "u", "body": b"{}", "json": lambda self: {"matches": []}})())
+    monkeypatch.setattr(api_football, "make_client", lambda *a, **k: None)
     monkeypatch.setattr(api_football, "check_status", lambda c: {"plan": "Free"})
+    monkeypatch.setattr(api_football, "check_season_access", lambda *a: {"season_access": True})
     try:
         code = cli.main(["providers", "check"])
     finally:
@@ -173,3 +175,37 @@ def test_providers_check_treats_missing_optional_source_as_skipped(monkeypatch, 
     out = _json.loads(capsys.readouterr().out)
     assert code == 0
     assert out["football_data_org"]["ok"] is None and out["api_football"]["ok"] is True
+
+
+LEAGUE_PAYLOAD = {"errors": [], "response": [{
+    "league": {"id": 39, "name": "Premier League"},
+    "seasons": [{"year": 2025, "current": False},
+                {"year": 2026, "current": True, "start": "2026-08-21", "end": "2027-05-30",
+                 "coverage": {"fixtures": {"events": True, "lineups": True,
+                                           "statistics_fixtures": True},
+                              "standings": True, "injuries": True, "odds": True}}]}]}
+
+
+def test_season_access_reports_fixtures():
+    c = mock_client({"/leagues?id=39&current=true": LEAGUE_PAYLOAD,
+                     "/fixtures?league=39&season=2026&date=2026-12-12": {
+                         "errors": [], "response": [
+                             {"fixture": {"status": {"short": "NS"}}},
+                             {"fixture": {"status": {"short": "FT"}}}]}},
+                    provider="api_football")
+    c.base_url = api_football.BASE_URL
+    out = api_football.check_season_access(c, 39, "2026-12-12")
+    assert out["current_season"] == 2026 and out["season_access"] is True
+    assert out["fixtures_on_date"] == {"date": "2026-12-12", "count": 2, "statuses": ["FT", "NS"]}
+    assert out["coverage"]["injuries"] is True
+
+
+def test_season_access_refused_by_plan_is_reported_not_raised():
+    c = mock_client({"/leagues?id=39&current=true": LEAGUE_PAYLOAD,
+                     "/fixtures?league=39&season=2026&date=2026-12-12": {
+                         "errors": {"plan": "Free plans do not have access to this season, try from 2022 to 2024."},
+                         "response": []}},
+                    provider="api_football")
+    c.base_url = api_football.BASE_URL
+    out = api_football.check_season_access(c, 39, "2026-12-12")
+    assert out["season_access"] is False and "Free plans" in out["season_access_error"]

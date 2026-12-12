@@ -132,8 +132,13 @@ def cmd_providers_check(args) -> int:
 
     attempt("openfootball", openfootball_check)
     if settings.api_football_key:
-        attempt("api_football", lambda: api_football.check_status(api_football.make_client(
-            settings.api_football_key, Budget(api_football.PROVIDER, 1), max_attempts=1)))
+        af = api_football.make_client(settings.api_football_key,
+                                      Budget(api_football.PROVIDER, 3), max_attempts=1)
+        attempt("api_football", lambda: api_football.check_status(af))
+        if results["api_football"]["ok"]:
+            attempt("api_football_season", lambda: api_football.check_season_access(
+                af, int(comp.providers["api_football"]),
+                datetime.now(UTC).date().isoformat()))
     else:
         results["api_football"] = {"ok": False, "error": "API_FOOTBALL_KEY not set"}
     if settings.football_data_org_token:
