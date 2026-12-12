@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-12 15:30 UTC_
+_Last updated: 2026-12-12 15:25 UTC_
 
 **Now:** Soren is live. The first 33 live forecasts (11 matches × 3 models) are stored
 in the ledger from run 48991025298. From now on, `sync-current` runs twice daily (07:17
