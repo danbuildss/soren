@@ -61,6 +61,8 @@
 - [x] Build the second source (observations only; disagreement fails health)
 - [x] **(Dan)** Run `backup` once: failed at verify (large payloads), fixed
 - [x] **(Dan)** Run `backup` again after the fix: green, issue #8 closed itself
+- [x] Study the reference projects from the brief (`docs/REFERENCES.md`)
+- [ ] **(Dan)** Decide D-016 (betting odds as an evaluation yardstick only)
 - [ ] Optional: map older seasons' football-data.co.uk names to confirm 17 seasons of history
 
 ## Phase 4 — Research agents

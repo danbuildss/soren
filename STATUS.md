@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-12 16:10 UTC_
+_Last updated: 2026-12-12 16:40 UTC_
 
 **Now:** Soren is live (Phase 3) and its backend is hardened (D-015). The second free
 results source, football-data.co.uk (D-009), is merged. Backups work. The first run

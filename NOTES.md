@@ -5,6 +5,33 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-12 — Session 1, part 10: studied the reference projects
+
+**Asked** (Dan): study the forecasting projects from the brief, including their engines
+and GitHub repositories.
+
+**Done**
+- Read The Open Model, football-predictor, MiroShark, StatsBomb open data and Polymarket
+  agent-skills from GitHub.
+- Used web search for Quotient, ClubElo and Opta. This environment's network blocks
+  those sites.
+- footlab.ai, forecastfc.com, kickoffhour.com and sharppunter.com could not be read, and
+  searches found nothing about them.
+- Write-up: `docs/REFERENCES.md`.
+
+**Main findings**
+- The Open Model is closest to Soren: Elo → Dixon–Coles with fixed constants, and
+  pre-kickoff snapshots committed to git.
+- Its own figures: club Brier 0.6006, against 0.5743 for the betting market. It rejected
+  an xG change that improved accuracy but hurt calibration.
+- MiroShark and Quotient let an LLM make the numbers, which breaks our rules. Do not use
+  them.
+
+**Proposed:** D-016, betting odds as an evaluation yardstick only. Not built; waiting for
+Dan.
+
+---
+
 ## 2026-12-12 — Session 1, part 9: first backup run failed (my bug), fixed
 
 **What happened:** Dan merged the second source and ran `backup` (run 48994717976).

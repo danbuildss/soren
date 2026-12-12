@@ -150,3 +150,18 @@ Dan's rule: the backend must be solid before a front end or Telegram bot. Scope:
 3. Weekly backup of the ledger and the fixtures (free, kept as a GitHub artifact).
 4. Make sure the free Supabase project is not paused for inactivity.
 Exit check: Matchday 16 (19–21 Dec) runs unattended, with no missed forecasts.
+
+## D-016 — Betting-market odds as an evaluation yardstick only
+Status: Proposed (2026-12-12)
+Every reference project measures itself against the betting market's closing odds,
+which are the strongest public forecast (see `docs/REFERENCES.md`). football-data.co.uk
+already includes them in the free file we download, but Soren currently drops them.
+Proposal:
+- Store the closing average odds for finished matches, converted to probabilities with
+  the margin removed, as a **reference forecaster** in evaluation reports.
+- Odds are **never** a model input and are never shown before kickoff. Soren never
+  suggests a bet. No wagering or wallet features (brief, unchanged).
+- Report: Soren vs the market on the same matches (RPS, Brier, log loss, calibration),
+  with a paired bootstrap interval.
+Why: it tells us honestly how good Soren is, and whether a future model change narrows
+the gap. Free (D-010).
