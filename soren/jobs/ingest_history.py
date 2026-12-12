@@ -58,12 +58,7 @@ def ingest_history(conn: psycopg.Connection, client: ProviderClient, comp: Compe
             snap = repo.store_snapshot(conn, of.PROVIDER, f"season:{comp.code}:{season}", resp,
                                        payload)
             sid = repo.season_id(conn, comp.code, season)
-            changes: Counter[str] = Counter()
-            extra = []
-            for rec in parsed.matches:
-                _, change, issues = repo.upsert_fixture(conn, rec, sid, snap)
-                changes[change] += 1
-                extra.extend(issues)
+            changes, extra = repo.upsert_fixtures(conn, parsed.matches, sid, snap)
             repo.record_issues(conn, parsed.issues + extra, snap)
         summary["seasons"][season] = season_summary(parsed) | {
             "snapshot_id": snap, "changes": dict(changes),

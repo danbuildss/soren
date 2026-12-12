@@ -72,7 +72,7 @@ def test_truly_parallel_starts_only_one_wins(db_url):
 
 def test_stale_running_row_is_reaped(aconn):
     aconn.execute("insert into soren.agent_runs (job, trigger, status, started_at) "
-                  "values ('j', 'test', 'running', now() - interval '3 hours')")
+                  "values ('j', 'test', 'running', now() - interval '45 minutes')")
     with job_run(aconn, "j", trigger="test"):
         pass
     assert [(x["status"], x["error_kind"]) for x in runs(aconn)] == [

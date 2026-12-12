@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from datetime import UTC, datetime
 
 import psycopg
@@ -91,80 +92,111 @@ def store_snapshot(conn: psycopg.Connection, provider: str, resource: str, resp:
     return row["id"]
 
 
-def upsert_fixture(conn: psycopg.Connection, rec: MatchRecord, season: int,
-                   snapshot_id: int) -> tuple[int, str, list[DataQualityIssue]]:
-    """Insert or update a fixture from a provider record.
+FIELDS = ("status", "kickoff_utc", "kickoff_date", "round", "home_goals", "away_goals",
+          "home_goals_ht", "away_goals_ht")
 
-    Returns (fixture_id, change, issues) where change is one of
-    'inserted' | 'updated' | 'unchanged' | 'kept_existing_result'.
-    A finished result is never downgraded to an unscored status by a later snapshot.
-    """
-    issues: list[DataQualityIssue] = []
-    existing = conn.execute(
-        """select id, status, kickoff_utc, kickoff_date, round, home_goals, away_goals,
-                  home_goals_ht, away_goals_ht
-           from soren.fixtures
-           where competition_code=%s and season_id=%s and home_team_id=%s and away_team_id=%s
-           for update""",
-        (rec.competition, season, rec.home_team_id, rec.away_team_id),
-    ).fetchone()
-    new = {
+
+def _values(rec: MatchRecord) -> dict:
+    return {
         "status": rec.status.value, "kickoff_utc": rec.kickoff_utc,
         "kickoff_date": rec.kickoff_date, "round": rec.round,
         "home_goals": rec.home_goals, "away_goals": rec.away_goals,
         "home_goals_ht": rec.home_goals_ht, "away_goals_ht": rec.away_goals_ht,
     }
-    if existing is None:
-        fid = conn.execute(
-            """insert into soren.fixtures
-                 (competition_code, season_id, home_team_id, away_team_id, round, kickoff_date,
-                  kickoff_utc, status, home_goals, away_goals, home_goals_ht, away_goals_ht,
-                  result_snapshot_id)
-               values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) returning id""",
-            (rec.competition, season, rec.home_team_id, rec.away_team_id, rec.round,
-             rec.kickoff_date, rec.kickoff_utc, rec.status.value, rec.home_goals, rec.away_goals,
-             rec.home_goals_ht, rec.away_goals_ht,
-             snapshot_id if rec.status is FixtureStatus.FINISHED else None),
-        ).fetchone()["id"]
-        change = "inserted"
-    else:
-        fid = existing["id"]
-        old = {k: existing[k] for k in new}
-        change = "unchanged"
+
+
+def upsert_fixtures(conn: psycopg.Connection, records: list[MatchRecord], season: int,
+                    snapshot_id: int) -> tuple[Counter, list[DataQualityIssue]]:
+    """Insert or update one season's fixtures from a provider snapshot, in batches.
+
+    Per record the change is one of 'inserted' | 'updated' | 'unchanged' |
+    'kept_existing_result'. A finished result is never downgraded to an unscored status
+    by a later snapshot. Uses a handful of round trips per season regardless of size
+    (the database may be far away).
+    """
+    changes: Counter = Counter()
+    issues: list[DataQualityIssue] = []
+    if not records:
+        return changes, issues
+    competition = records[0].competition
+    existing = {
+        (r["home_team_id"], r["away_team_id"]): r
+        for r in conn.execute(
+            f"""select id, home_team_id, away_team_id, {", ".join(FIELDS)}
+                from soren.fixtures where competition_code=%s and season_id=%s for update""",
+            (competition, season),
+        ).fetchall()
+    }
+    inserts, updates = [], []
+    for rec in records:
+        new = _values(rec)
+        old_row = existing.get((rec.home_team_id, rec.away_team_id))
+        if old_row is None:
+            inserts.append(rec)
+            changes["inserted"] += 1
+            continue
+        old = {k: old_row[k] for k in FIELDS}
         if old["status"] == "finished" and rec.status is not FixtureStatus.FINISHED:
             issues.append(_issue(rec, "result_regressed", IssueAction.FLAGGED,
                                  f"stored result {old['home_goals']}-{old['away_goals']} kept; "
                                  f"new snapshot reports status {rec.status.value} without score",
                                  original=_score(old), corrected={"status": rec.status.value}))
-            change = "kept_existing_result"
+            changes["kept_existing_result"] += 1
         elif old != new:
             if (old["status"] == "finished" and rec.status is FixtureStatus.FINISHED
                     and (old["home_goals"], old["away_goals"]) != (rec.home_goals, rec.away_goals)):
                 issues.append(_issue(rec, "score_changed", IssueAction.FLAGGED,
                                      "provider changed a recorded full-time score",
                                      original=_score(old), corrected=_score(new)))
-            conn.execute(
-                """update soren.fixtures set round=%s, kickoff_date=%s, kickoff_utc=%s, status=%s,
-                     home_goals=%s, away_goals=%s, home_goals_ht=%s, away_goals_ht=%s,
+            updates.append((rec, old_row["id"]))
+            changes["updated"] += 1
+        else:
+            changes["unchanged"] += 1
+
+    with conn.cursor() as cur:
+        if inserts:
+            cur.executemany(
+                """insert into soren.fixtures
+                     (competition_code, season_id, home_team_id, away_team_id, round,
+                      kickoff_date, kickoff_utc, status, home_goals, away_goals, home_goals_ht,
+                      away_goals_ht, result_snapshot_id)
+                   values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                [(r.competition, season, r.home_team_id, r.away_team_id, r.round,
+                  r.kickoff_date, r.kickoff_utc, r.status.value, r.home_goals, r.away_goals,
+                  r.home_goals_ht, r.away_goals_ht,
+                  snapshot_id if r.status is FixtureStatus.FINISHED else None) for r in inserts],
+            )
+        if updates:
+            cur.executemany(
+                """update soren.fixtures set round=%s, kickoff_date=%s, kickoff_utc=%s,
+                     status=%s, home_goals=%s, away_goals=%s, home_goals_ht=%s,
+                     away_goals_ht=%s,
                      result_snapshot_id = case when %s = 'finished' then %s
                                                else result_snapshot_id end,
                      updated_at=now()
                    where id=%s""",
-                (rec.round, rec.kickoff_date, rec.kickoff_utc, rec.status.value, rec.home_goals,
-                 rec.away_goals, rec.home_goals_ht, rec.away_goals_ht, rec.status.value,
-                 snapshot_id, fid),
+                [(r.round, r.kickoff_date, r.kickoff_utc, r.status.value, r.home_goals,
+                  r.away_goals, r.home_goals_ht, r.away_goals_ht, r.status.value, snapshot_id,
+                  fid) for r, fid in updates],
             )
-            change = "updated"
-    conn.execute(
-        """insert into soren.fixture_observations
-             (fixture_id, provider, provider_key, snapshot_id, status, kickoff_utc, kickoff_date,
-              home_goals, away_goals, home_goals_ht, away_goals_ht)
-           values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-           on conflict (fixture_id, provider, snapshot_id) do nothing""",
-        (fid, rec.provider, rec.provider_key, snapshot_id, rec.status.value, rec.kickoff_utc,
-         rec.kickoff_date, rec.home_goals, rec.away_goals, rec.home_goals_ht, rec.away_goals_ht),
-    )
-    return fid, change, issues
+    ids = {
+        (r["home_team_id"], r["away_team_id"]): r["id"]
+        for r in conn.execute(
+            "select id, home_team_id, away_team_id from soren.fixtures "
+            "where competition_code=%s and season_id=%s", (competition, season)).fetchall()
+    }
+    with conn.cursor() as cur:
+        cur.executemany(
+            """insert into soren.fixture_observations
+                 (fixture_id, provider, provider_key, snapshot_id, status, kickoff_utc,
+                  kickoff_date, home_goals, away_goals, home_goals_ht, away_goals_ht)
+               values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+               on conflict (fixture_id, provider, snapshot_id) do nothing""",
+            [(ids[(r.home_team_id, r.away_team_id)], r.provider, r.provider_key, snapshot_id,
+              r.status.value, r.kickoff_utc, r.kickoff_date, r.home_goals, r.away_goals,
+              r.home_goals_ht, r.away_goals_ht) for r in records],
+        )
+    return changes, issues
 
 
 def _score(d: dict) -> dict:
@@ -180,16 +212,18 @@ def _issue(rec: MatchRecord, code, action, detail, original=None, corrected=None
 
 def record_issues(conn: psycopg.Connection, issues: list[DataQualityIssue],
                   snapshot_id: int | None) -> None:
-    for i in issues:
-        conn.execute(
+    if not issues:
+        return
+    with conn.cursor() as cur:
+        cur.executemany(
             """insert into soren.data_quality_issues
                  (snapshot_id, provider, competition, season, provider_key, code, action, detail,
                   original, corrected)
                values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                on conflict (snapshot_id, code, provider_key) do update
                  set last_seen_at = now(), detail = excluded.detail""",
-            (snapshot_id, i.provider, i.competition, i.season, i.provider_key, i.code,
-             i.action.value, i.detail, _j(i.original), _j(i.corrected)),
+            [(snapshot_id, i.provider, i.competition, i.season, i.provider_key, i.code,
+              i.action.value, i.detail, _j(i.original), _j(i.corrected)) for i in issues],
         )
 
 

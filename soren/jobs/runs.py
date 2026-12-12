@@ -3,6 +3,7 @@
 A job can only have one ``running`` row at a time (partial unique index in 0001).
 A second concurrent start records a ``skipped`` run and raises JobAlreadyRunningError.
 Runs left ``running`` past ``stale_after`` (e.g. the runner was killed) are marked failed.
+The default (25 min) must stay longer than the longest workflow timeout (20 min).
 """
 
 from __future__ import annotations
@@ -41,7 +42,7 @@ def _git_sha() -> str | None:
 @contextmanager
 def job_run(conn: psycopg.Connection, job: str, *, trigger: str = "cli",
             params: dict | None = None,
-            stale_after: timedelta = timedelta(hours=2)) -> Iterator[Run]:
+            stale_after: timedelta = timedelta(minutes=25)) -> Iterator[Run]:
     """`conn` must be in autocommit mode so run rows are visible immediately."""
     params = params or {}
     conn.execute(
