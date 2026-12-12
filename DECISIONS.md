@@ -1,0 +1,53 @@
+# Decisions
+
+Only entries marked **Approved** are decisions. Everything else is a proposal.
+To approve, change `Status: Proposed` to `Status: Approved (your name, date)` — or tell
+Claude "approve D-00X".
+
+---
+
+## D-001 — Historical training source: OpenFootball, EPL from 2010-11
+Status: Proposed
+16 complete seasons (6,080 matches) + the current season, CC0 licence, no key needed.
+Well above the brief's 1,000-match / 300-held-out targets. Football-data.co.uk is **not**
+used (its fair-use terms restrict commercial/AI use).
+
+## D-002 — Repair the 2019-20 date error instead of dropping those matches
+Status: Proposed
+66 matches are dated a year early in the source. The rule shifts them +1 year and logs
+each repair. Alternative: exclude them until verified against Football-Data.org.
+Recommendation: repair (the rule is narrow and every repair is auditable).
+
+## D-003 — Do not publish live forecasts until current-season results are complete
+Status: Proposed
+OpenFootball is missing 90 results from this season (Matchdays 6–14). Ratings built
+without them would be stale by ~3 months. Recommendation: live forecasts require
+API-Football results through the last completed matchday; until then Soren abstains.
+
+## D-004 — API-Football plan
+Status: Proposed
+Start on the Free plan to verify access with the `providers-check` workflow. Whether the
+Free plan covers the 2026-27 season has **not** been verified (the brief notes historical
+seasons are restricted). If it does not, upgrade to Pro ($16/month per the brief's research
+— re-check the price on the day before paying). No purchase without your go-ahead.
+
+## D-005 — Database layout and access
+Status: Proposed
+Supabase Postgres; all tables in a private `soren` schema; app connects as `soren_app`
+(no delete rights, insert-only on the ledger); migrations run with the admin connection
+string. Use Supabase's **session** pooler or direct connection string.
+
+## D-006 — Phase plan (one phase at a time, each needs approval)
+Status: Proposed
+1. Foundation & historical pipeline — **built this session, awaiting review**
+1b. Provider access — needs: Supabase project, API-Football key, Football-Data.org token
+2. Quant engine — league-frequency, Elo, Dixon-Coles; walk-forward backtest; evaluation report
+3. Live data — API-Football fixtures/results, Football-Data.org cross-check, live forecast publication
+4. Research — Scout/Skeptic/Synthesis with one search-enabled LLM (model, tools and price verified at that time), daily AI spend cap
+5. Telegram bot (allowlisted) + scheduled workflows + resolution + evaluation loop
+6. Optional read-only Polymarket adapter
+
+## D-007 — LLM provider
+Status: Deferred to Phase 4
+Model availability, search-tool support and pricing will be verified on the day of
+implementation, not assumed.

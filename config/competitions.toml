@@ -1,0 +1,17 @@
+# Competitions Soren knows about. Enabling a league is a config change, not a code change.
+# A competition is only ingested/forecast when `enabled = true` AND a team registry
+# file exists at config/teams/<code>.toml.
+
+[competitions."en.1"]
+name = "English Premier League"
+country = "England"
+kind = "league"                 # league: each home/away pairing occurs once per season
+timezone = "Europe/London"      # local timezone used by sources that publish local kickoff times
+enabled = true
+# Seasons used for historical training data (inclusive). Format YYYY-YY.
+history_from = "2010-11"
+
+[competitions."en.1".providers]
+openfootball = "en.1"           # file name in openfootball/football.json/<season>/
+api_football = 39               # API-Football league id (to be verified live in Phase 1b)
+football_data_org = "PL"        # Football-Data.org competition code (to be verified live)

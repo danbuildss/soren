@@ -1,0 +1,208 @@
+"""Soren command line — the manual fallback for every critical operation.
+
+    soren db migrate
+    soren ingest history --competition en.1 [--from 2010-11] [--to 2026-27] [--dry-run]
+    soren report coverage --competition en.1
+    soren providers check
+    soren status
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+from soren.config import ROOT, get_competition, get_settings
+from soren.errors import JobAlreadyRunningError, SorenError
+from soren.http import Budget, ProviderClient
+
+
+def current_season(today: date | None = None) -> str:
+    today = today or datetime.now(UTC).date()
+    y = today.year if today.month >= 7 else today.year - 1
+    return f"{y}-{(y + 1) % 100:02d}"
+
+
+def _budget(provider: str, conn=None) -> Budget:
+    from soren.db.repository import requests_today
+
+    used = requests_today(conn, provider) if conn is not None else 0
+    return Budget(provider, get_settings().budgets[provider], used=used)
+
+
+def cmd_db_migrate(args) -> int:
+    from soren.db.connection import connect
+    from soren.db.migrate import migrate
+
+    with connect(args.database_url or get_settings().require_db(), autocommit=True) as conn:
+        applied = migrate(conn)
+    print("applied:", ", ".join(applied) if applied else "nothing (up to date)")
+    return 0
+
+
+def cmd_ingest_history(args) -> int:
+    from soren.identity import TeamRegistry
+    from soren.jobs.ingest_history import ingest_history, season_summary
+    from soren.providers import openfootball as of
+
+    comp = get_competition(args.competition)
+    registry = TeamRegistry.load(comp.code)
+    seasons = of.seasons_between(args.from_season or comp.history_from,
+                                 args.to_season or current_season())
+    settings = get_settings()
+
+    if args.dry_run:
+        from soren.jobs.ingest_history import fetch_and_parse
+        from soren.reports.coverage import coverage_from_summary, render_markdown
+
+        client = ProviderClient(of.PROVIDER, _budget(of.PROVIDER), cache_dir=settings.cache_dir,
+                                cache_ttl_seconds=6 * 3600)
+        summary: dict = {"seasons": {}}
+        for s in seasons:
+            try:
+                _, _, parsed = fetch_and_parse(client, comp, registry, s)
+            except SorenError as e:
+                print(f"{s}: {e}")
+                summary["seasons"][s] = {"available": False}
+                continue
+            summary["seasons"][s] = season_summary(parsed)
+            print(f"{s}: {len(parsed.matches)} fixtures, issues={summary['seasons'][s]['issues']}")
+        rows, issues = coverage_from_summary(summary)
+        print()
+        print(render_markdown(comp.code, "OpenFootball (dry run, not stored)", rows, issues))
+        return 0
+
+    from soren.db.connection import connect
+    from soren.db.repository import record_request
+    from soren.jobs.runs import job_run
+
+    url = settings.require_db()
+    with connect(url, autocommit=True) as runs_conn, connect(url) as conn:
+        try:
+            with job_run(runs_conn, f"ingest_history:{comp.code}", trigger=args.trigger,
+                         params={"seasons": seasons}) as run:
+                client = ProviderClient(
+                    of.PROVIDER, _budget(of.PROVIDER, runs_conn),
+                    on_request=lambda r: record_request(runs_conn, run.id, r),
+                )
+                ingest_history(conn, client, comp, registry, seasons, summary=run.summary)
+        except JobAlreadyRunningError as e:
+            print(f"skipped: {e}")
+            return 3
+    return 0
+
+
+def cmd_report_coverage(args) -> int:
+    from soren.db.connection import connect
+    from soren.reports.coverage import coverage_from_db, render_markdown
+
+    with connect(get_settings().require_db()) as conn:
+        rows, issues = coverage_from_db(conn, args.competition)
+    md = render_markdown(args.competition, "the Soren database (OpenFootball source)", rows,
+                         issues)
+    out = Path(args.out or ROOT / "reports" / f"dataset_coverage_{args.competition}.md")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(md)
+    print(md)
+    print(f"written to {out}")
+    return 0
+
+
+def cmd_providers_check(args) -> int:
+    from soren.providers import api_football, football_data
+    from soren.providers import openfootball as of
+
+    settings = get_settings()
+    comp = get_competition(args.competition)
+    results: dict[str, dict] = {}
+
+    def attempt(name, fn):
+        try:
+            results[name] = {"ok": True, **fn()}
+        except SorenError as e:
+            results[name] = {"ok": False, "error": str(e)}
+
+    def openfootball_check():
+        client = ProviderClient(of.PROVIDER, Budget(of.PROVIDER, 2), max_attempts=1)
+        resp = of.fetch_season(client, current_season(), str(comp.providers["openfootball"]))
+        return {"url": resp.url, "bytes": len(resp.body), "matches": len(resp.json()["matches"])}
+
+    attempt("openfootball", openfootball_check)
+    if settings.api_football_key:
+        attempt("api_football", lambda: api_football.check_status(api_football.make_client(
+            settings.api_football_key, Budget(api_football.PROVIDER, 1), max_attempts=1)))
+    else:
+        results["api_football"] = {"ok": False, "error": "API_FOOTBALL_KEY not set"}
+    if settings.football_data_org_token:
+        attempt("football_data_org", lambda: football_data.check_competition(
+            football_data.make_client(settings.football_data_org_token,
+                                      Budget(football_data.PROVIDER, 1), max_attempts=1),
+            str(comp.providers["football_data_org"])))
+    else:
+        results["football_data_org"] = {"ok": False, "error": "FOOTBALL_DATA_ORG_TOKEN not set"}
+    print(json.dumps(results, indent=2, default=str))
+    return 0 if all(r["ok"] for r in results.values()) else 1
+
+
+def cmd_status(args) -> int:
+    from soren.db.connection import connect
+
+    with connect(get_settings().require_db()) as conn:
+        rows = conn.execute(
+            """select id, job, trigger, status, error_kind, started_at, finished_at
+               from soren.agent_runs order by id desc limit %s""", (args.limit,)).fetchall()
+    for r in rows:
+        print(f"#{r['id']:<5} {r['job']:<28} {r['trigger']:<8} {r['status']:<10} "
+              f"{r['started_at']:%Y-%m-%d %H:%M} {r['error_kind'] or ''}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="soren", description="Soren — intelligence in play.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    db = sub.add_parser("db").add_subparsers(dest="sub", required=True)
+    m = db.add_parser("migrate", help="apply SQL migrations")
+    m.add_argument("--database-url", help="admin connection (defaults to DATABASE_URL)")
+    m.set_defaults(fn=cmd_db_migrate)
+
+    ing = sub.add_parser("ingest").add_subparsers(dest="sub", required=True)
+    h = ing.add_parser("history", help="ingest OpenFootball historical seasons")
+    h.add_argument("--competition", default="en.1")
+    h.add_argument("--from", dest="from_season")
+    h.add_argument("--to", dest="to_season")
+    h.add_argument("--dry-run", action="store_true", help="fetch and validate; store nothing")
+    h.add_argument("--trigger", default="cli", choices=["cli", "manual", "schedule"])
+    h.set_defaults(fn=cmd_ingest_history)
+
+    rep = sub.add_parser("report").add_subparsers(dest="sub", required=True)
+    c = rep.add_parser("coverage", help="write the dataset coverage report")
+    c.add_argument("--competition", default="en.1")
+    c.add_argument("--out")
+    c.set_defaults(fn=cmd_report_coverage)
+
+    prov = sub.add_parser("providers").add_subparsers(dest="sub", required=True)
+    pc = prov.add_parser("check", help="verify access to each data provider")
+    pc.add_argument("--competition", default="en.1")
+    pc.set_defaults(fn=cmd_providers_check)
+
+    st = sub.add_parser("status", help="recent job runs")
+    st.add_argument("--limit", type=int, default=20)
+    st.set_defaults(fn=cmd_status)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.fn(args)
+    except SorenError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

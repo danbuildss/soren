@@ -1,0 +1,216 @@
+# Canonical team identities for en.1 (English Premier League).
+# Keys are Soren's permanent team ids. Never rename a key: add aliases instead.
+# Provider names are matched EXACTLY. An unknown name stops ingestion with an error;
+# Soren never guesses a team by fuzzy matching.
+# openfootball aliases: every name observed in football.json en.1, seasons 2010-11..2026-27.
+# api_football ids / football_data_org ids are filled in Phase 1b after live verification.
+
+[teams."afc-bournemouth"]
+name = "AFC Bournemouth"
+[teams."afc-bournemouth".providers]
+openfootball = ["AFC Bournemouth"]
+
+[teams."arsenal"]
+name = "Arsenal"
+[teams."arsenal".providers]
+openfootball = ["Arsenal FC"]
+
+[teams."aston-villa"]
+name = "Aston Villa"
+[teams."aston-villa".providers]
+openfootball = ["Aston Villa", "Aston Villa FC"]
+
+[teams."birmingham-city"]
+name = "Birmingham City"
+[teams."birmingham-city".providers]
+openfootball = ["Birmingham City"]
+
+[teams."blackburn-rovers"]
+name = "Blackburn Rovers"
+[teams."blackburn-rovers".providers]
+openfootball = ["Blackburn Rovers"]
+
+[teams."blackpool"]
+name = "Blackpool"
+[teams."blackpool".providers]
+openfootball = ["Blackpool FC"]
+
+[teams."bolton-wanderers"]
+name = "Bolton Wanderers"
+[teams."bolton-wanderers".providers]
+openfootball = ["Bolton Wanderers"]
+
+[teams."brentford"]
+name = "Brentford"
+[teams."brentford".providers]
+openfootball = ["Brentford FC"]
+
+[teams."brighton-hove-albion"]
+name = "Brighton & Hove Albion"
+[teams."brighton-hove-albion".providers]
+openfootball = ["Brighton & Hove Albion", "Brighton & Hove Albion FC"]
+
+[teams."burnley"]
+name = "Burnley"
+[teams."burnley".providers]
+openfootball = ["Burnley FC"]
+
+[teams."cardiff-city"]
+name = "Cardiff City"
+[teams."cardiff-city".providers]
+openfootball = ["Cardiff City"]
+
+[teams."chelsea"]
+name = "Chelsea"
+[teams."chelsea".providers]
+openfootball = ["Chelsea FC"]
+
+[teams."coventry-city"]
+name = "Coventry City"
+[teams."coventry-city".providers]
+openfootball = ["Coventry City FC"]
+
+[teams."crystal-palace"]
+name = "Crystal Palace"
+[teams."crystal-palace".providers]
+openfootball = ["Crystal Palace", "Crystal Palace FC"]
+
+[teams."everton"]
+name = "Everton"
+[teams."everton".providers]
+openfootball = ["Everton FC"]
+
+[teams."fulham"]
+name = "Fulham"
+[teams."fulham".providers]
+openfootball = ["Fulham FC"]
+
+[teams."huddersfield-town"]
+name = "Huddersfield Town"
+[teams."huddersfield-town".providers]
+openfootball = ["Huddersfield Town"]
+
+[teams."hull-city"]
+name = "Hull City"
+[teams."hull-city".providers]
+openfootball = ["Hull City", "Hull City AFC"]
+
+[teams."ipswich-town"]
+name = "Ipswich Town"
+[teams."ipswich-town".providers]
+openfootball = ["Ipswich Town FC"]
+
+[teams."leeds-united"]
+name = "Leeds United"
+[teams."leeds-united".providers]
+openfootball = ["Leeds United FC"]
+
+[teams."leicester-city"]
+name = "Leicester City"
+[teams."leicester-city".providers]
+openfootball = ["Leicester City", "Leicester City FC"]
+
+[teams."liverpool"]
+name = "Liverpool"
+[teams."liverpool".providers]
+openfootball = ["Liverpool FC"]
+
+[teams."luton-town"]
+name = "Luton Town"
+[teams."luton-town".providers]
+openfootball = ["Luton Town FC"]
+
+[teams."manchester-city"]
+name = "Manchester City"
+[teams."manchester-city".providers]
+openfootball = ["Manchester City", "Manchester City FC"]
+
+[teams."manchester-united"]
+name = "Manchester United"
+[teams."manchester-united".providers]
+openfootball = ["Manchester United", "Manchester United FC"]
+
+[teams."middlesbrough"]
+name = "Middlesbrough"
+[teams."middlesbrough".providers]
+openfootball = ["Middlesbrough FC"]
+
+[teams."newcastle-united"]
+name = "Newcastle United"
+[teams."newcastle-united".providers]
+openfootball = ["Newcastle United", "Newcastle United FC"]
+
+[teams."norwich-city"]
+name = "Norwich City"
+[teams."norwich-city".providers]
+openfootball = ["Norwich City", "Norwich City FC"]
+
+[teams."nottingham-forest"]
+name = "Nottingham Forest"
+[teams."nottingham-forest".providers]
+openfootball = ["Nottingham Forest FC"]
+
+[teams."queens-park-rangers"]
+name = "Queens Park Rangers"
+[teams."queens-park-rangers".providers]
+openfootball = ["Queens Park Rangers"]
+
+[teams."reading"]
+name = "Reading"
+[teams."reading".providers]
+openfootball = ["Reading FC"]
+
+[teams."sheffield-united"]
+name = "Sheffield United"
+[teams."sheffield-united".providers]
+openfootball = ["Sheffield United", "Sheffield United FC"]
+
+[teams."southampton"]
+name = "Southampton"
+[teams."southampton".providers]
+openfootball = ["Southampton FC"]
+
+[teams."stoke-city"]
+name = "Stoke City"
+[teams."stoke-city".providers]
+openfootball = ["Stoke City"]
+
+[teams."sunderland"]
+name = "Sunderland"
+[teams."sunderland".providers]
+openfootball = ["Sunderland AFC"]
+
+[teams."swansea-city"]
+name = "Swansea City"
+[teams."swansea-city".providers]
+openfootball = ["Swansea City"]
+
+[teams."tottenham-hotspur"]
+name = "Tottenham Hotspur"
+[teams."tottenham-hotspur".providers]
+openfootball = ["Tottenham Hotspur", "Tottenham Hotspur FC"]
+
+[teams."watford"]
+name = "Watford"
+[teams."watford".providers]
+openfootball = ["Watford FC"]
+
+[teams."west-bromwich-albion"]
+name = "West Bromwich Albion"
+[teams."west-bromwich-albion".providers]
+openfootball = ["West Bromwich Albion", "West Bromwich Albion FC"]
+
+[teams."west-ham-united"]
+name = "West Ham United"
+[teams."west-ham-united".providers]
+openfootball = ["West Ham United", "West Ham United FC"]
+
+[teams."wigan-athletic"]
+name = "Wigan Athletic"
+[teams."wigan-athletic".providers]
+openfootball = ["Wigan Athletic"]
+
+[teams."wolverhampton-wanderers"]
+name = "Wolverhampton Wanderers"
+[teams."wolverhampton-wanderers".providers]
+openfootball = ["Wolverhampton Wanderers", "Wolverhampton Wanderers FC"]

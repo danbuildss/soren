@@ -1,0 +1,150 @@
+import httpx
+import pytest
+
+from soren.errors import ProviderError
+from soren.http import Budget, ProviderClient
+from soren.providers import api_football, football_data
+from tests.conftest import mock_client
+
+
+def test_retries_transient_errors_then_succeeds():
+    seq = iter([503, 502, 200])
+    sleeps = []
+
+    def handler(req):
+        s = next(seq)
+        return httpx.Response(s, content=b'{"ok": 1}' if s == 200 else b"")
+
+    c = ProviderClient("p", Budget("p", 10), transport=httpx.MockTransport(handler),
+                       sleep=sleeps.append, backoff_base=1)
+    r = c.get("https://x/y")
+    assert r.json() == {"ok": 1}
+    assert sleeps == [1, 2]
+    assert [rec.status for rec in c.records] == [503, 502, 200]
+    assert c.budget.used == 3
+
+
+def test_rate_limit_honours_retry_after():
+    seq = iter([httpx.Response(429, headers={"Retry-After": "7"}), httpx.Response(200, content=b"{}")])
+    sleeps = []
+    c = ProviderClient("p", Budget("p", 10), transport=httpx.MockTransport(lambda r: next(seq)),
+                       sleep=sleeps.append)
+    c.get("https://x/y")
+    assert sleeps == [7.0]
+
+
+def test_auth_failure_is_not_retried():
+    c = mock_client({"/y": 401})
+    with pytest.raises(ProviderError) as e:
+        c.get("https://x/y")
+    assert e.value.kind == "auth" and len(c.calls) == 1
+
+
+def test_not_found_is_not_retried():
+    c = mock_client({})
+    with pytest.raises(ProviderError) as e:
+        c.get("https://x/missing")
+    assert e.value.kind == "http" and e.value.status == 404 and len(c.calls) == 1
+
+
+def test_timeouts_exhaust_attempts_with_typed_error():
+    def handler(req):
+        raise httpx.ReadTimeout("slow", request=req)
+
+    c = ProviderClient("p", Budget("p", 10), transport=httpx.MockTransport(handler),
+                       sleep=lambda s: None, max_attempts=3)
+    with pytest.raises(ProviderError) as e:
+        c.get("https://x/y")
+    assert e.value.kind == "timeout"
+    assert [r.error_kind for r in c.records] == ["timeout"] * 3
+
+
+def test_network_error_typed():
+    def handler(req):
+        raise httpx.ConnectError("refused", request=req)
+
+    c = ProviderClient("p", Budget("p", 10), transport=httpx.MockTransport(handler),
+                       sleep=lambda s: None, max_attempts=2)
+    with pytest.raises(ProviderError) as e:
+        c.get("https://x/y")
+    assert e.value.kind == "network"
+
+
+def test_budget_is_a_hard_stop():
+    c = mock_client({"/y": {"a": 1}}, budget=2)
+    c.get("https://x/y")
+    c.get("https://x/y")
+    with pytest.raises(ProviderError) as e:
+        c.get("https://x/y")
+    assert e.value.kind == "budget_exhausted"
+    assert len(c.calls) == 2  # third call never left the process
+
+
+def test_budget_counts_retries():
+    c = mock_client({"/y": 503}, budget=3, max_attempts=10)
+    with pytest.raises(ProviderError) as e:
+        c.get("https://x/y")
+    assert e.value.kind == "budget_exhausted" and len(c.calls) == 3
+
+
+def test_cache_hit_does_not_spend_budget(tmp_path):
+    c = mock_client({"/y": {"a": 1}}, budget=1, cache_dir=tmp_path, cache_ttl_seconds=60)
+    first = c.get("https://x/y")
+    second = c.get("https://x/y")
+    assert second.from_cache and second.body == first.body and second.sha256 == first.sha256
+    assert c.budget.used == 1 and len(c.calls) == 1
+
+
+def test_non_json_body_is_parse_error():
+    c = ProviderClient("p", Budget("p", 2),
+                       transport=httpx.MockTransport(lambda r: httpx.Response(200, content=b"<h")))
+    with pytest.raises(ProviderError) as e:
+        c.get("https://x/y").json()
+    assert e.value.kind == "parse"
+
+
+def test_api_football_errors_inside_http_200():
+    c = mock_client({"/status": {"errors": {"token": "Error/Missing application key."},
+                                 "response": []}}, provider="api_football")
+    c.base_url = api_football.BASE_URL
+    with pytest.raises(ProviderError) as e:
+        api_football.check_status(c)
+    assert e.value.kind == "auth"
+
+
+def test_api_football_status_omits_personal_fields():
+    payload = {"errors": [], "response": {
+        "account": {"firstname": "X", "lastname": "Y", "email": "x@example.com"},
+        "subscription": {"plan": "Free", "end": "2027-01-01", "active": True},
+        "requests": {"current": 3, "limit_day": 100}}}
+    c = mock_client({"/status": payload}, provider="api_football")
+    c.base_url = api_football.BASE_URL
+    out = api_football.check_status(c)
+    assert out == {"plan": "Free", "active": True, "subscription_end": "2027-01-01",
+                   "requests_today": 3, "daily_limit": 100}
+    assert "x@example.com" not in str(out)
+
+
+def test_api_football_sends_key_in_header_not_url():
+    seen = {}
+
+    def handler(req):
+        seen["url"], seen["key"] = str(req.url), req.headers.get("x-apisports-key")
+        return httpx.Response(200, content=b'{"errors": [], "response": {}}')
+
+    c = api_football.make_client("SECRET", Budget("api_football", 1),
+                                 transport=httpx.MockTransport(handler))
+    api_football.check_status(c)
+    assert seen["key"] == "SECRET" and "SECRET" not in seen["url"]
+    assert all("SECRET" not in r.url for r in c.records)
+
+
+def test_football_data_competition_check():
+    c = mock_client({"/competitions/PL": {"id": 2021, "name": "Premier League",
+                                          "currentSeason": {"startDate": "2026-08-21",
+                                                            "endDate": "2027-05-30",
+                                                            "currentMatchday": 15}}},
+                    provider="football_data_org")
+    c.base_url = football_data.BASE_URL
+    out = football_data.check_competition(c, "PL")
+    assert out["competition_id"] == 2021 and out["current_matchday"] == 15

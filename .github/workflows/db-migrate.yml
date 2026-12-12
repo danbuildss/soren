@@ -1,0 +1,26 @@
+# Apply database migrations. Manual only; uses the admin connection string, which the
+# scheduled jobs never see.
+name: db-migrate
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: db-migrate
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv venv && uv pip install -e .
+      - run: uv run soren db migrate --database-url "$DATABASE_ADMIN_URL"
+        env:
+          DATABASE_ADMIN_URL: ${{ secrets.DATABASE_ADMIN_URL }}

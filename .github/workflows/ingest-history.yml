@@ -1,0 +1,50 @@
+# Historical data sync from OpenFootball (public domain).
+# OpenFootball refreshes its current-season file daily at ~05:00 UTC.
+name: ingest-history
+on:
+  schedule:
+    - cron: "41 5 * * 1"   # Mondays 05:41 UTC
+  workflow_dispatch:
+    inputs:
+      from_season:
+        description: "First season (YYYY-YY). Empty = competition default."
+        required: false
+      to_season:
+        description: "Last season (YYYY-YY). Empty = current season."
+        required: false
+
+# Never run two copies at once (the database also enforces this).
+concurrency:
+  group: ingest-history
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv venv && uv pip install -e .
+      - name: Ingest
+        env:
+          FROM: ${{ inputs.from_season }}
+          TO: ${{ inputs.to_season }}
+          TRIGGER: ${{ github.event_name == 'schedule' && 'schedule' || 'manual' }}
+        run: |
+          args=(--competition en.1 --trigger "$TRIGGER")
+          [ -n "$FROM" ] && args+=(--from "$FROM")
+          [ -n "$TO" ] && args+=(--to "$TO")
+          uv run soren ingest history "${args[@]}"
+      - run: uv run soren report coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dataset-coverage
+          path: reports/dataset_coverage_en.1.md
