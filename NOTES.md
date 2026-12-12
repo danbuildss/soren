@@ -5,6 +5,23 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-12 — Session 1, part 9: first backup run failed (my bug), fixed
+
+**What happened:** Dan merged the second source and ran `backup` (run 48994717976).
+- Export worked: 15 tables, e.g. 6,460 fixtures, 14,133 forecasts, 20 snapshots.
+- Verify failed: `field larger than field limit (131072)`. Stored snapshots hold whole
+  API responses, far bigger than Python's default CSV field limit. My tests only used
+  small payloads, so they missed it. Dan did nothing wrong.
+- The alert system worked as designed: it opened issue #8 (email to Dan).
+
+**Fix:** `verify_backup` lifts the CSV field limit while counting rows, then puts it
+back. A new test stores a payload over 131,072 characters and does export → verify →
+restore. It fails on the old code and passes on the new one. 139 tests pass.
+
+**Next:** Dan merges, then runs `backup` again. A green run closes issue #8 on its own.
+
+---
+
 ## 2026-12-12 — Session 1, part 8: second results source (D-009)
 
 **Done** (Dan: "approve football-data.co.uk")

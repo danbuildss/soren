@@ -24,6 +24,9 @@ TABLES = [
     "evaluations",
 ]
 FORMAT = "soren-backup/1"
+# Snapshot payloads (whole API responses as jsonb) are far larger than the csv
+# module's default 131,072-character field limit, so lift it for row counting.
+CSV_FIELD_LIMIT = 2**31 - 1
 
 
 def _order_by(conn, table: str) -> str:
@@ -67,8 +70,12 @@ def verify_backup(backup_dir: Path) -> dict:
         path = backup_dir / meta["file"]
         if hashlib.sha256(path.read_bytes()).hexdigest() != meta["sha256"]:
             raise ValueError(f"{path.name}: checksum mismatch")
-        with gzip.open(path, "rt", newline="", encoding="utf-8") as fh:
-            n = sum(1 for _ in csv.reader(fh)) - 1   # minus the header
+        previous = csv.field_size_limit(CSV_FIELD_LIMIT)
+        try:
+            with gzip.open(path, "rt", newline="", encoding="utf-8") as fh:
+                n = sum(1 for _ in csv.reader(fh)) - 1   # minus the header
+        finally:
+            csv.field_size_limit(previous)
         if n != meta["rows"]:
             raise ValueError(f"{path.name}: {n} rows, manifest says {meta['rows']}")
     return manifest
