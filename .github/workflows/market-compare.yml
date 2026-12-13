@@ -14,7 +14,7 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       PYTHONUNBUFFERED: "1"
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -25,6 +25,9 @@ jobs:
           python-version: "3.12"
       - run: uv venv --allow-existing && uv pip install -e '.[models]'
       - name: Load bookmaker odds (football-data.co.uk)
+        # A step timeout fails this step only, so the report below still runs on
+        # whatever was loaded; a rerun carries on from the seasons already stored.
+        timeout-minutes: 20
         run: uv run soren ingest odds --competition en.1 --trigger manual
       - name: Soren vs the market report
         if: ${{ !cancelled() }}

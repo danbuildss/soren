@@ -24,6 +24,7 @@ from soren.identity import TeamRegistry
 from soren.providers import football_data_uk as fduk
 
 METHOD = "shin"
+BATCH = 1000  # rows per insert statement (13 parameters each, under the 65,535 limit)
 
 
 def implied(odds: tuple[float, float, float]) -> tuple[float, tuple[float, float, float]]:
@@ -71,13 +72,17 @@ def ingest_season(conn: psycopg.Connection, client: ProviderClient, comp: Compet
             {"format": "csv", "rows": [{k: r.get(k) for k in (*fduk.KEPT, *cols) if k in r}
                                        for r in rows]})
         sid = repo.season_id(conn, comp.code, season)
+        # One query for the season's fixtures and one insert for all prices: the database
+        # is far away, so row-by-row round trips made a 17-season load take over 20 min.
+        fixtures = {(f["home_team_id"], f["away_team_id"]): f for f in conn.execute(
+            "select id, home_team_id, away_team_id, home_goals, away_goals "
+            "from soren.fixtures where season_id=%s and status='finished'",
+            (sid,)).fetchall()}
+        values: list[tuple] = []
         for r in rows:
             home = registry.resolve(fduk.PROVIDER, r["HomeTeam"].strip())
             away = registry.resolve(fduk.PROVIDER, r["AwayTeam"].strip())
-            fx = conn.execute(
-                "select id, home_goals, away_goals from soren.fixtures where season_id=%s "
-                "and home_team_id=%s and away_team_id=%s and status='finished'",
-                (sid, home, away)).fetchone()
+            fx = fixtures.get((home, away))
             if fx is None:
                 counts["no_fixture"] += 1
                 continue
@@ -91,17 +96,22 @@ def ingest_season(conn: psycopg.Connection, client: ProviderClient, comp: Compet
                 continue
             for source, (timing, odds) in found.items():
                 margin, (ph, pd_, pa) = implied(odds)
-                cur = conn.execute(
-                    """insert into soren.market_odds (fixture_id, provider, source, timing,
-                         odds_home, odds_draw, odds_away, margin, method, p_home, p_draw,
-                         p_away, snapshot_id)
-                       values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                       on conflict (fixture_id, provider, source) do nothing""",
-                    (fx["id"], fduk.PROVIDER, source, timing, *odds, round(margin, 5),
-                     METHOD, ph, pd_, pa, snap))
-                if cur.rowcount:
-                    counts["stored"] += 1
-                    counts["by_source"][source] = counts["by_source"].get(source, 0) + 1
+                values.append((fx["id"], fduk.PROVIDER, source, timing, *odds,
+                               round(margin, 5), METHOD, ph, pd_, pa, snap))
+        for i in range(0, len(values), BATCH):
+            chunk = values[i:i + BATCH]
+            placeholders = ",".join(["(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"] * len(chunk))
+            stored = conn.execute(
+                f"""insert into soren.market_odds (fixture_id, provider, source, timing,
+                      odds_home, odds_draw, odds_away, margin, method, p_home, p_draw,
+                      p_away, snapshot_id)
+                    values {placeholders}
+                    on conflict (fixture_id, provider, source) do nothing
+                    returning source""",
+                [v for row in chunk for v in row]).fetchall()
+            for s in stored:
+                counts["stored"] += 1
+                counts["by_source"][s["source"]] = counts["by_source"].get(s["source"], 0) + 1
     log(f"{season}: {len(rows)} rows, {counts['stored']} prices stored "
         f"{counts['by_source']}; {counts['no_fixture']} without a stored fixture, "
         f"{counts['score_mismatch']} with a different score (not stored), "
