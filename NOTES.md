@@ -5,6 +5,20 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-13 — Session 1, part 16: faster odds loading; first comparison run timed out
+
+- `db-migrate` applied 0005. The first `market-compare` run (49138600283) was cancelled
+  at its 20-minute limit after loading 2010-11 to 2016-17 (7 seasons, 2,660 matches):
+  every team name mapped, 0 score mismatches, 0 missing fixtures. Pinnacle prices start
+  in 2012-13; 2010-11 and 2011-12 have the market average only.
+- Cause: one database round trip per match and per price. Now one fixture query and one
+  batched insert per season. The load step has its own 20-minute limit, so the report
+  still runs on whatever was loaded, and a rerun carries on from stored seasons.
+- The weekly backup fired from GitHub's own schedule at 18:00 UTC (15 hours late). The
+  export and verify passed (18 tables); only its health check failed, on the same 4
+  missing results from 12 Dec. No data sync has run since 14:32 UTC, so the cron-job.org
+  "soren data" timer is still not firing (as of 18:03 UTC).
+
 ## 2026-12-13 — Session 1, part 15: D-016 and D-021 approved; bookmaker comparison built
 
 - Dan approved D-016 and D-021 after reading Bankr's review, and turned on the morning

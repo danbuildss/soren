@@ -67,7 +67,9 @@
 - [x] **(Dan)** Decide D-016 (betting odds as an evaluation yardstick only): approved
 - [x] **(Dan)** D-021 (decision support for Dan's own Polymarket positions, paper first): approved
 - [x] Build the bookmaker comparison (odds import + report + workflow)
-- [ ] **(Dan)** Run `db-migrate` (0005) and `market-compare`; read the result
+- [x] **(Dan)** Run `db-migrate` (0005)
+- [x] Batch the odds saving (first run timed out after 7 seasons)
+- [ ] **(Dan)** Rerun `market-compare`; read the result
 - [ ] Optional: map older seasons' football-data.co.uk names to confirm 17 seasons of history
 
 ## Phase 4 — Research agents
