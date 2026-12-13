@@ -140,7 +140,8 @@ def test_stale_download_abstains_new_and_keeps_existing(aconn, world):
 def test_played_match_without_result_makes_data_stale(aconn, world):
     world.fixture(world.teams[10], world.teams[11], world.now - timedelta(hours=7))
     reasons = freshness(aconn, "en.1", SEASON, world.now)
-    assert reasons == ["1 played match(es) still have no result"]
+    assert len(reasons) == 1 and reasons[0].startswith("1 played match(es) still have no "
+                                                       f"result ({world.teams[10]} v ")
     world.fixture(world.teams[11], world.teams[10], world.now - timedelta(hours=1))
     assert freshness(aconn, "en.1", SEASON, world.now) == reasons   # within 6h grace
 

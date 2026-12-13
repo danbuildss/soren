@@ -103,6 +103,7 @@ def parse_fixtures(teams: list[dict], fixtures, *, competition: str, season: str
     issues: list[DataQualityIssue] = []
     records: list[MatchRecord] = []
     seen: dict[tuple[str, str], str] = {}
+    pending: dict[str, str] = {}
 
     def issue(key, code, action, detail, original=None):
         issues.append(DataQualityIssue(provider=PROVIDER, competition=competition, season=season,
@@ -144,6 +145,12 @@ def parse_fixtures(teams: list[dict], fixtures, *, competition: str, season: str
             else:
                 status = FixtureStatus.FINISHED
         else:
+            if kickoff < as_of - timedelta(hours=3):
+                # What FPL says about a played match it has not finalised (for the log).
+                pending[key] = (f"{home} v {away} ({kickoff:%a %d %b %H:%M} UTC: "
+                                f"started={f.get('started')}, "
+                                f"finished_provisional={f.get('finished_provisional')}, "
+                                f"minutes={f.get('minutes')}, score={hs}-{as_})")
             hs = as_ = None
             status = (FixtureStatus.SCHEDULED if kickoff > as_of
                       else FixtureStatus.RESULT_UNAVAILABLE)
@@ -163,8 +170,10 @@ def parse_fixtures(teams: list[dict], fixtures, *, competition: str, season: str
     unavailable = [r for r in records if r.status is FixtureStatus.RESULT_UNAVAILABLE
                    and r.kickoff_utc and r.kickoff_utc < as_of - timedelta(hours=3)]
     if unavailable:
+        examples = "; ".join(pending[r.provider_key] for r in unavailable
+                             if r.provider_key in pending)
         issue(None, "results_missing", IssueAction.FLAGGED,
               f"{len(unavailable)} fixtures kicked off more than 3 hours before "
-              f"{as_of.isoformat()} without a final result")
+              f"{as_of.isoformat()} without a final result: {examples}"[:2000])
     return ParsedSeason(competition=competition, season=season, provider=PROVIDER,
                         source_name="Fantasy Premier League", matches=records, issues=issues)

@@ -211,3 +211,20 @@ This is a deliberate **exception to D-010** (no paid services), for chat only.
   - It never writes probabilities, results or ledger rows, and has no tools.
 - **Privacy:** Dan's question and Soren's own numbers are sent to Bankr. Nothing else.
 - Only allowlisted Telegram users can trigger a call.
+
+## D-020 — cron-job.org as the clock that starts Soren's workflows
+Status: **Approved by Dan (2026-12-13, in chat):** "lets use cron.job pls".
+Why: as of 2026-12-13 07:45 UTC, none of Soren's scheduled GitHub workflows had ever
+started on its own (zero `schedule` runs since the crons were added on 12 Dec); only
+manual runs happened. The cause is not visible from here.
+- cron-job.org (free) sends the same "Run workflow" request Dan sends by hand (GitHub's
+  `workflow_dispatch` API) on a timer. All work still runs in GitHub Actions; nothing of
+  Soren runs at cron-job.org.
+- It holds one **fine-grained GitHub token**: this repository only, permission
+  **Actions: read and write**, with an expiry date. It cannot change code or read
+  secrets. It never gets the database URL, the bot key or the Bankr key.
+- Jobs: `telegram-poll` every 10 minutes; `sync-current` every 3 hours at :17 (D-018);
+  `backup` Sundays 03:23 UTC. The GitHub crons stay as a second clock; concurrency
+  groups stop two copies of a job running at once.
+- If the token expires or leaks: revoke it in GitHub (Settings → Developer settings →
+  Personal access tokens) and make a new one.
