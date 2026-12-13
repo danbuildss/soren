@@ -15,6 +15,12 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
   needs no database. The collector's parser and name table are written from its log.
 - Endpoint shapes are from Polymarket's public agent-skills notes (re-read 2026-12-13);
   the probe tolerates both list and paged responses.
+- First probe (run 49165432812, 13 Dec): Polymarket reachable; 111 open items tagged
+  `epl` (season winner, top scorer, player props, corners, Man City cases); a live order
+  book read fine (Arsenal title "Yes": best bid 0.74, best ask 0.75). The match result
+  markets were not in the 40 listed, and matching "premier league" in sport names wrongly
+  picked cricket's Indian Premier League. Probe 2 matches the sport code `epl` exactly,
+  lists only single-match events, and tests reading past prices (`/prices-history`).
 - The cron-job.org "soren data" job had never run on its own (its history was empty);
   Dan's schedule now shows every 3 hours from 00:00 Lagos time.
 
