@@ -5,6 +5,20 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-13 — Session 1, part 20: Polymarket collector (D-023)
+
+- Probe 3 (run 49166408527, ~21:33 UTC) was green: 11 open match events (Hull v Spurs
+  14 Dec, Matchday 16, Chelsea v Aston Villa 21 Dec), each with home / draw / away
+  `moneyline` markets. Example (as of 21:33 UTC): Hull v Spurs Yes prices 0.205 / 0.265 /
+  0.535, spreads about 1 cent. Past prices: `/prices-history` answered HTTP 410 three
+  ways, even for a match closed that evening, so Soren must save prices itself.
+- Built the collector: migration 0006 (`polymarket_markets`, `polymarket_quotes`,
+  append-only), `soren polymarket collect`, workflow `polymarket-collect` (cron-job.org,
+  every 15 minutes). Windows: about 24 h, 3 h, 1 h and the last 20 minutes before kickoff.
+  No match within 25 hours: no request. Polymarket team names added as exact aliases.
+- Next: Dan runs db-migrate, adds the 15-minute timer; then the first comparison with
+  Pinnacle once Matchday 16's closing prices are published.
+
 ## 2026-12-13 — Session 1, part 19: D-023 approved; Polymarket discovery probe
 
 - Dan approved D-023 (read-only Polymarket collector compared with Pinnacle).

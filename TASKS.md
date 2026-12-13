@@ -109,5 +109,7 @@
 ## Phase 7 — Optional
 - [x] **(Dan)** Decide D-023 (Polymarket collector, read-only): approved
 - [x] Polymarket discovery probe (`soren polymarket probe`)
-- [ ] **(Dan)** Run `polymarket-probe` once merged
-- [ ] Polymarket read-only adapter (D-023)
+- [x] **(Dan)** Run `polymarket-probe` (3 runs; match markets found)
+- [x] Polymarket read-only collector (D-023)
+- [ ] **(Dan)** db-migrate (0006) and a cron-job.org timer for `polymarket-collect` (every 15 min)
+- [ ] Polymarket vs Pinnacle report (after Matchday 16 closing prices)

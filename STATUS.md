@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-13 21:18 UTC_
+_Last updated: 2026-12-13 21:35 UTC_
 
 **Now:** Soren is live (Phase 3) and its backend is hardened (D-015). The second free
 results source, football-data.co.uk (D-009), is merged. Backups work. The first run
@@ -29,8 +29,9 @@ capped at $5 a day). D-016 (the market yardstick) and D-021 approved and built.
   health green as of 18:37 UTC.
 - **Open:** the cron-job.org "soren data" job had never run on its own; schedule fixed by
   Dan, first automatic run due 23:00 UTC.
-- D-023 approved (Polymarket prices, read-only, vs Pinnacle). Discovery probe built; the
-  collector follows once the probe shows the real market shape.
+- D-023 approved (Polymarket prices, read-only, vs Pinnacle). Collector built (in
+  review): prices about 24 h, 3 h, 1 h and 20 minutes before each kickoff. Needs
+  db-migrate (0006) and a 15-minute cron-job.org timer.
 - D-021 (paper positions for Dan's own Polymarket decisions) approved; roadmap in
   `BUILD_PLAN.md`.
 

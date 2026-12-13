@@ -21,7 +21,8 @@ TABLES = [
     "schema_migrations", "competitions", "seasons", "teams", "provider_mappings",
     "source_snapshots", "fixtures", "fixture_observations", "data_quality_issues",
     "agent_runs", "api_requests", "model_versions", "forecasts", "resolutions",
-    "evaluations", "telegram_state", "ai_usage", "market_odds",
+    "evaluations", "telegram_state", "ai_usage", "market_odds", "polymarket_markets",
+    "polymarket_quotes",
 ]
 # Never backed up: backups are GitHub artifacts and the repository is public, so anyone
 # signed in to GitHub can download them. These tables hold chat ids and message text;
@@ -30,7 +31,8 @@ NOT_BACKED_UP = {"telegram_updates", "telegram_sent"}
 FORMAT = "soren-backup/1"
 # Tables added after the first backups were taken: an older backup without them is still
 # valid, and restoring it leaves them empty.
-ADDED_LATER = {"telegram_state", "ai_usage", "market_odds"}
+ADDED_LATER = {"telegram_state", "ai_usage", "market_odds", "polymarket_markets",
+               "polymarket_quotes"}
 # Snapshot payloads (whole API responses as jsonb) are far larger than the csv
 # module's default 131,072-character field limit, so lift it for row counting.
 CSV_FIELD_LIMIT = 2**31 - 1

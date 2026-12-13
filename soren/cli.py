@@ -239,6 +239,32 @@ def cmd_polymarket_probe(args) -> int:
     return 0 if summary.get("events") else 1
 
 
+def cmd_polymarket_collect(args) -> int:
+    """D-023: store Polymarket match prices in the windows before kickoff."""
+    from soren.db.connection import connect
+    from soren.db.repository import record_request
+    from soren.identity import TeamRegistry
+    from soren.jobs.collect_polymarket import collect
+    from soren.jobs.runs import job_run
+    from soren.providers import polymarket as pm
+
+    comp = get_competition(args.competition)
+    registry = TeamRegistry.load(comp.code)
+    url = get_settings().require_db()
+    with connect(url, autocommit=True) as runs_conn, connect(url, autocommit=True) as conn:
+        try:
+            with job_run(runs_conn, f"polymarket_collect:{comp.code}",
+                         trigger=args.trigger) as run:
+                client = pm.make_client(
+                    _budget(pm.PROVIDER, runs_conn), max_attempts=2,
+                    on_request=lambda r: record_request(runs_conn, run.id, r))
+                collect(conn, client, comp, registry, summary=run.summary)
+        except JobAlreadyRunningError as e:
+            print(f"skipped: {e}")
+            return 3
+    return 0
+
+
 def cmd_providers_check(args) -> int:
     from soren.providers import api_football, football_data
     from soren.providers import openfootball as of
@@ -597,6 +623,10 @@ def build_parser() -> argparse.ArgumentParser:
     pm = sub.add_parser("polymarket").add_subparsers(dest="sub", required=True)
     pp = pm.add_parser("probe", help="list Polymarket's EPL markets as published (D-023)")
     pp.set_defaults(fn=cmd_polymarket_probe)
+    pcl = pm.add_parser("collect", help="store Polymarket match prices before kickoff (D-023)")
+    pcl.add_argument("--competition", default="en.1")
+    pcl.add_argument("--trigger", default="cli")
+    pcl.set_defaults(fn=cmd_polymarket_collect)
 
     prov = sub.add_parser("providers").add_subparsers(dest="sub", required=True)
     pc = prov.add_parser("check", help="verify access to each data provider")

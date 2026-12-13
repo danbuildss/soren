@@ -13,7 +13,8 @@ So three free cron-job.org jobs press "Run workflow" through GitHub's API:
 | cron-job.org job | Starts | When |
 |---|---|---|
 | `soren bot` | `telegram-poll` | every 10 minutes |
-| `soren data` | `sync-current` | every 3 hours at :17 |
+| `soren data` | `sync-current` | every 3 hours (Dan's job: :00 Lagos time) |
+| `soren polymarket` | `polymarket-collect` | every 15 minutes (D-023; no request to Polymarket unless a match starts within 25 hours) |
 | `soren backup` | `backup` | Sundays 03:23 (Lagos time in cron-job.org; the hour does not matter) |
 
 - They use one fine-grained GitHub token: this repository only, "Actions: read and
