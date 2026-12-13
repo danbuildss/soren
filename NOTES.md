@@ -25,6 +25,11 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
   for 210 matches); V2 markets may name tokens `positionIds`; a Polymarket engine change
   is rumoured for 14 Dec. Probe 4 tests the Data API v2 on the newest, oldest and a middle
   closed EPL match; the collector also reads `positionIds`.
+- db-migrate applied 0006 (21:38 UTC). Dan added the cron-job.org "soren polymarket"
+  timer (every 15 minutes; test run 204 at 21:43 UTC). The first run (49167846740)
+  failed at once: the workflow passed trigger "dispatch", which `agent_runs` does not
+  allow. Fixed to "schedule"; the CLI now limits the choices and a test checks the
+  workflow against the migration.
 - Next: Dan runs db-migrate, adds the 15-minute timer; then the first comparison with
   Pinnacle once Matchday 16's closing prices are published.
 

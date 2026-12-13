@@ -230,3 +230,15 @@ def test_collect_makes_no_request_without_a_match_soon(aconn, registry):
     s = collect(aconn, w.client([HULL_TOT]), w.comp, registry,
                 now=KICK + timedelta(days=3), log=lambda _: None)
     assert s["upcoming"] == 0 and w.requests == []
+
+
+def test_collect_workflow_trigger_is_allowed():
+    """Run 49167846740 failed: the workflow passed a trigger agent_runs does not allow."""
+    import re
+    from pathlib import Path
+
+    wf = Path(__file__).parents[1] / ".github/workflows/polymarket-collect.yml"
+    sql = (Path(__file__).parents[1] / "migrations/0001_foundation.sql").read_text()
+    allowed = set(re.findall(r"'(\w+)'", re.search(r"trigger in \(([^)]*)\)", sql).group(1)))
+    used = re.findall(r"--trigger (\w+)", wf.read_text())
+    assert used and set(used) <= allowed

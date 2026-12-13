@@ -625,7 +625,8 @@ def build_parser() -> argparse.ArgumentParser:
     pp.set_defaults(fn=cmd_polymarket_probe)
     pcl = pm.add_parser("collect", help="store Polymarket match prices before kickoff (D-023)")
     pcl.add_argument("--competition", default="en.1")
-    pcl.add_argument("--trigger", default="cli")
+    # Must be one of agent_runs.trigger's allowed values (migration 0001).
+    pcl.add_argument("--trigger", default="cli", choices=["schedule", "manual", "cli", "test"])
     pcl.set_defaults(fn=cmd_polymarket_collect)
 
     prov = sub.add_parser("providers").add_subparsers(dest="sub", required=True)
