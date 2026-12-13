@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-13 14:55 UTC_
+_Last updated: 2026-12-13 14:40 UTC_
 
 **Now:** Soren is live (Phase 3) and its backend is hardened (D-015). The second free
 results source, football-data.co.uk (D-009), is merged. Backups work. The first run
@@ -13,7 +13,7 @@ The first unattended scheduled run is 22:47 UTC tonight.
 Telegram bot), D-018 (sync every 3 hours) and D-019 (typed questions through Bankr's AI,
 capped at $5 a day). D-016 (the market yardstick) still waits for Dan.
 
-## Live now (as of 2026-12-13 14:55 UTC)
+## Live now (as of 2026-12-13 14:40 UTC)
 - Telegram bot @asksorenbot answers Dan; AI chat through Bankr works (first answer
   08:57 UTC, passed the number check).
 - cron-job.org starts the bot every 10 minutes, the data run every 3 hours and the
