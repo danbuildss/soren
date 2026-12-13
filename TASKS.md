@@ -107,4 +107,5 @@
 - [ ] **(Dan)** Invite 2–3 testers
 
 ## Phase 7 — Optional
-- [ ] Polymarket read-only adapter
+- [ ] **(Dan)** Decide D-023 (Polymarket collector, read-only)
+- [ ] Polymarket read-only adapter (D-023)

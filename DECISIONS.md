@@ -271,3 +271,40 @@ Found on 2026-12-13 18:08 UTC (sync run 49144822706): FPL still marked four matc
 - If FPL later finalises a different score, the fixture is updated (flagged
   `score_changed`) and a new resolution supersedes the old one; forecasts are scored
   again. Nothing in the ledger is edited.
+
+## D-023 — Polymarket price collector (read-only), compared with Pinnacle
+Status: **Proposed (2026-12-13), awaiting Dan.** Stage 1 of D-021 (measure only).
+Why: the first market comparison (2026-12-13 19:55 UTC, NOTES part 18) showed the sharp
+bookmaker beats every Soren model, so Soren's own numbers are not a source of bets. The
+question worth testing is whether **Polymarket's prices lag Pinnacle's** (line-ups, late
+news, thin markets). That needs Polymarket prices stored over time.
+- **Source:** Polymarket's public read endpoints only: the Gamma API (find Premier League
+  events and markets, outcomes, resolution rules) and CLOB reads (order book, price).
+  No account, no key, no login. **No order, wallet, signing, bridge or deposit code.**
+  Endpoint shapes are from `research/DATA_PROVIDERS.md` [V] (2026-02-19) and are checked
+  by a first discovery run before anything is stored. API text is untrusted data.
+- **Linking:** each market is linked to a stored fixture by an explicit name table (like
+  the other providers). An unknown name or an unclear market is reported and skipped,
+  never guessed. Each market's resolution rule is stored word for word, with a check
+  that it settles on the 90-minute result; any other rule is flagged and not compared.
+- **What is stored (append-only, new migration):** for each home / draw / away outcome:
+  best bid, best ask, midpoint, money available near the best price, last trade, time
+  seen. Snapshots about 24 hours before kickoff, about 3 hours before, after line-ups
+  (about 1 hour before), about 5 minutes before, and at kickoff.
+- **Clock:** a new workflow started every 15 minutes by cron-job.org (D-020); it only
+  calls Polymarket when a match is inside one of those windows. Request budget per run,
+  as for every provider.
+- **Sharp reference (free):** Pinnacle's pre-round and closing prices from
+  football-data.co.uk (already loaded weekly for D-016); the closing price appears a
+  few days after the round. No paid odds feed (D-010).
+- **Report:** per match and per snapshot, Polymarket vs Pinnacle closing (gap in
+  probability points, with Polymarket's spread and fees as published at the time), and
+  Polymarket vs results (log loss). Plain summary in the bot.
+- **Not in this decision:** paper positions (D-021 stage 2, needs its own written rule),
+  any suggestion to Dan, other competitions.
+- **Cost:** free (public API; GitHub Actions minutes on a public repo).
+- **Done when:** Matchday 16 (19–21 Dec) is collected unattended, every Polymarket EPL
+  match market is linked or reported, and the first report runs once Pinnacle's closing
+  prices for that round are published.
+- **Before Dan uses Polymarket himself** he checks it is allowed where he lives;
+  Soren only reads public prices either way.
