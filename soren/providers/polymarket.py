@@ -23,6 +23,7 @@ from soren.identity import TeamRegistry
 PROVIDER = "polymarket"
 GAMMA = "https://gamma-api.polymarket.com"
 CLOB = "https://clob.polymarket.com"
+DATA_API = "https://data-api.polymarket.com"
 EPL_SPORT_CODES = ("epl",)  # Gamma /sports codes; "premier league" also matches cricket (IPL)
 # Words that mark side markets of a match (props, corners), not the 1X2 result.
 SIDE_WORDS = ("player props", "corners", "cards", "goalscorer", "both teams", "halftime",
@@ -65,9 +66,14 @@ def is_match_event(e: dict) -> bool:
     return " vs" in t and " - " not in t and not any(w in t for w in SIDE_WORDS)
 
 
-def _events(client: ProviderClient, params: dict) -> list[dict]:
+def token_ids(m: dict) -> list:
+    """Yes/No token ids: `clobTokenIds`, or `positionIds` on Protocol V2 markets."""
+    return _list(m.get("clobTokenIds")) or _list(m.get("positionIds"))
+
+
+def _events(client: ProviderClient, params: dict, max_pages: int = MAX_PAGES) -> list[dict]:
     out: list[dict] = []
-    for page in range(MAX_PAGES):
+    for page in range(max_pages):
         body = client.get(f"{GAMMA}/events", params={**params, "limit": PAGE,
                                                      "offset": page * PAGE}).json()
         items = body.get("data", body.get("events")) if isinstance(body, dict) else body
@@ -126,7 +132,7 @@ def probe(client: ProviderClient, *, log: Callable[[str], None] = print,
         for m in (e.get("markets") or [])[:6]:
             if not isinstance(m, dict):
                 continue
-            tokens = _list(m.get("clobTokenIds"))
+            tokens = token_ids(m)
             token = token or (tokens[0] if tokens else None)
             log(f"  MARKET {_clip(m.get('question'), 120)} | group {m.get('groupItemTitle')}")
             log(f"    type={m.get('sportsMarketType')} outcomes={_list(m.get('outcomes'))} "
@@ -140,35 +146,41 @@ def probe(client: ProviderClient, *, log: Callable[[str], None] = print,
             log(f"    gameStartTime={m.get('gameStartTime')} endDate={m.get('endDate')}")
             log(f"    rules: {_clip(m.get('description'), 700)}")
 
-    # Past matches: can prices before kickoff be read back afterwards?
+    # Past matches: can prices before kickoff be read back afterwards? CLOB
+    # /prices-history was retired on 2026-12-11 (HTTP 410); the Data API v2 replaces it.
     where = {"series_id": series[0]} if series else {"tag_slug": "epl"}
-    closed = [e for e in _events(client, {**where, "closed": "true",
-                                          "order": "endDate", "ascending": "false"})
+    newest = [e for e in _events(client, {**where, "closed": "true", "order": "startTime",
+                                          "ascending": "false"}) if is_match_event(e)]
+    oldest = [e for e in _events(client, {**where, "closed": "true", "order": "startTime",
+                                          "ascending": "true"}, max_pages=1)
               if is_match_event(e)]
-    summary["closed_match_events_seen"] = len(closed)
-    log(f"\nclosed single-match events seen: {len(closed)}")
-    for e in closed[:1]:
-        m = next((m for m in e.get("markets") or [] if _list(m.get("clobTokenIds"))), None)
-        if not m:
+    summary["closed_match_events_seen"] = len(newest)
+    log(f"\nclosed single-match events seen: {len(newest)}; oldest in series: "
+        + ", ".join(f"{_clip(e.get('title'), 50)} ({e.get('startTime')})" for e in oldest[:3]))
+    samples = newest[:1] + oldest[:1] + newest[len(newest) // 2:len(newest) // 2 + 1]
+    for e in samples:
+        m = next((m for m in e.get("markets") or [] if token_ids(m)), None)
+        start = _parse_time(e.get("startTime")) or _parse_time(m and m.get("gameStartTime"))
+        if not m or not start:
             continue
-        tok = _list(m["clobTokenIds"])[0]
-        start = e.get("startTime") or m.get("gameStartTime") or e.get("endDate")
-        log(f"\npast match: {_clip(e.get('title'), 80)} | start {start} | "
-            f"market '{_clip(m.get('question'), 80)}' | token {str(tok)[:12]}…")
-        tries = [{"market": tok, "interval": "max", "fidelity": 60},
-                 {"market": tok, "interval": "1w", "fidelity": 60},
-                 {"market": tok, "interval": "all"}]
+        tok = token_ids(m)[0]
+        ko = int(start.timestamp())
+        log(f"\npast match: {_clip(e.get('title'), 80)} | start {start:%Y-%m-%d %H:%M} UTC | "
+            f"'{_clip(m.get('question'), 70)}' | final prices {_list(m.get('outcomePrices'))}")
+        tries = [{"token_id": tok, "as_of": ko - 60}, {"token_id": tok, "as_of": ko - 3600},
+                 {"token_id": tok, "as_of": ko - 86400},
+                 {"token_id": tok, "start": ko - 7200, "end": ko}]
         for params in tries:
             try:
-                hist = client.get(f"{CLOB}/prices-history", params=params).json()
-            except ProviderError as err:  # e.g. HTTP 410 for closed markets
-                log(f"  prices-history {params}: refused ({err})")
+                hist = client.get(f"{DATA_API}/v2/prices-history", params=params).json()
+            except ProviderError as err:
+                log(f"  v2 prices-history {params}: refused ({err})")
                 continue
-            pts = hist.get("history") if isinstance(hist, dict) else None
-            summary["history_points"] = len(pts or [])
-            log(f"  prices-history {params}: {len(pts or [])} points; "
+            pts = hist.get("data") if isinstance(hist, dict) else None
+            summary["history_points"] = summary.get("history_points", 0) + len(pts or [])
+            show = {k: v for k, v in params.items() if k != "token_id"}
+            log(f"  v2 prices-history {show}: {len(pts or [])} points; "
                 f"first {(pts or [None])[0]}; last {(pts or [None])[-1]}")
-            break
 
     if token:
         book = client.get(f"{CLOB}/book", params={"token_id": token}).json()
@@ -251,7 +263,7 @@ def link_event(e: dict, registry: TeamRegistry) -> tuple[list[LinkedMarket], str
         group = str(m.get("groupItemTitle") or "")
         outcome = ("home" if group == home_name else "away" if group == away_name
                    else "draw" if group.lower().startswith("draw") else None)
-        outcomes, tokens = _list(m.get("outcomes")), _list(m.get("clobTokenIds"))
+        outcomes, tokens = _list(m.get("outcomes")), token_ids(m)
         if outcome is None or "Yes" not in outcomes or len(tokens) != len(outcomes):
             return [], f"unexpected market '{_clip(m.get('question'), 80)}' in {title}"
         if outcome in out:
