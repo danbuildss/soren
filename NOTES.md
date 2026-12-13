@@ -16,6 +16,15 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
   append-only), `soren polymarket collect`, workflow `polymarket-collect` (cron-job.org,
   every 15 minutes). Windows: about 24 h, 3 h, 1 h and the last 20 minutes before kickoff.
   No match within 25 hours: no request. Polymarket team names added as exact aliases.
+- Dan shared a research report from his Grok bot (saved as
+  `research/POLYMARKET_LEADS_2026-12-13.md`, unverified leads). Its claims that matter:
+  CLOB price history was retired on 2026-12-11 in favour of the Data API v2
+  (`data-api.polymarket.com/v2/prices-history`, `as_of` / `start`+`end`), which would let
+  Soren read past matches' prices; football-data.co.uk's 2026-27 file has no Pinnacle
+  columns (our own load agrees: 2026-27 has market average only; 2025-26 has Pinnacle
+  for 210 matches); V2 markets may name tokens `positionIds`; a Polymarket engine change
+  is rumoured for 14 Dec. Probe 4 tests the Data API v2 on the newest, oldest and a middle
+  closed EPL match; the collector also reads `positionIds`.
 - Next: Dan runs db-migrate, adds the 15-minute timer; then the first comparison with
   Pinnacle once Matchday 16's closing prices are published.
 

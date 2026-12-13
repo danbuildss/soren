@@ -15,6 +15,7 @@ MARKET = {"question": "Will Arsenal win?", "outcomes": '["Yes", "No"]',
           "description": "Resolves Yes if Arsenal win in regulation time (90 minutes)."}
 PROPS = {"title": "Arsenal FC vs. Chelsea FC - Player Props", "markets": []}
 EVENT = {"title": "Arsenal vs. Manchester United", "startDate": "2026-12-01T00:00:00Z",
+         "startTime": "2026-12-20T16:30:00Z",
          "gameStartTime": "2026-12-20 16:30:00+00", "markets": [MARKET]}
 BOOK = {"bids": [{"price": "0.58", "size": "10"}, {"price": "0.60", "size": "50"}],
         "asks": [{"price": "0.65", "size": "5"}, {"price": "0.62", "size": "40"}]}
@@ -30,8 +31,9 @@ def handler(seen):
                 return httpx.Response(200, json=[PROPS, EVENT])
             assert req.url.params["series_id"] == "10188"  # exact 'epl', not cricket
             return httpx.Response(200, json=[PROPS, EVENT])
-        if req.url.path == "/prices-history":
-            return httpx.Response(200, json={"history": [{"t": 1, "p": 0.5}, {"t": 2, "p": 0.6}]})
+        if req.url.path == "/v2/prices-history":
+            return httpx.Response(200, json={"data": [{"timestamp": 1, "price": 0.5},
+                                                      {"timestamp": 2, "price": 0.6}]})
         if req.url.path == "/book":
             assert req.url.params["token_id"] == "tok1"
             return httpx.Response(200, json=BOOK)
@@ -41,11 +43,12 @@ def handler(seen):
 
 def test_probe_finds_epl_series_events_and_best_prices():
     seen, lines = [], []
-    client = pm.make_client(Budget(pm.PROVIDER, 15), transport=httpx.MockTransport(handler(seen)))
+    client = pm.make_client(Budget(pm.PROVIDER, 40), transport=httpx.MockTransport(handler(seen)))
     s = pm.probe(client, log=lines.append)
     assert s["events"] == 2 and s["match_events"] == 1  # props are not a match result
     assert [e["series"] for e in s["epl_sports_entries"]] == ["10188"]
-    assert s["closed_match_events_seen"] == 1 and s["history_points"] == 2
+    # newest, oldest and middle closed match (all the same here): 4 reads of 2 points each
+    assert s["closed_match_events_seen"] == 1 and s["history_points"] == 24
     # best bid is the highest, best ask the lowest, whatever order the book arrives in
     assert s["sample_book"]["bids"][0]["price"] == "0.60"
     assert s["sample_book"]["asks"][0]["price"] == "0.62"
@@ -58,14 +61,14 @@ def test_refused_price_history_is_logged_not_fatal():
     seen, lines = [], []
 
     def h(req):
-        if req.url.path == "/prices-history":
+        if req.url.path == "/v2/prices-history":
             return httpx.Response(410)
         return handler(seen)(req)
 
     client = pm.make_client(Budget(pm.PROVIDER, 30), transport=httpx.MockTransport(h))
     s = pm.probe(client, log=lines.append)
     assert "history_points" not in s and s["match_events"] == 1
-    assert sum("refused" in x for x in lines) == 3
+    assert sum("refused" in x for x in lines) == 12  # 4 reads x 3 sampled matches
 
 
 def test_side_events_are_not_match_results():
