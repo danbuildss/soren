@@ -228,3 +228,27 @@ manual runs happened. The cause is not visible from here.
   groups stop two copies of a job running at once.
 - If the token expires or leaks: revoke it in GitHub (Settings → Developer settings →
   Personal access tokens) and make a new one.
+
+## D-021 — Purpose: decision support for Dan's own Polymarket positions (paper first)
+Status: **Proposed (2026-12-13)**. Dan stated the goal in chat: Soren's research should
+tell him which positions to take on Polymarket, week in, week out, starting with the
+Premier League, and every call should be marked right or wrong so the system learns.
+This changes the brief's "not a tipster" line, so it needs Dan's explicit approval.
+Proposal, in stages; each stage starts only when the one before has passed:
+1. **Measure (needs D-016):** store market prices read-only (bookmaker closing odds from
+   football-data.co.uk; Polymarket match prices when they exist), and score Soren
+   against them. No suggestions yet.
+2. **Paper signals:** before kickoff, record where Soren's probability differs from the
+   market price by more than a set margin, as a timestamped, append-only "paper
+   position" with the price at that moment. Every one is scored after the match, wins
+   and losses alike, in `/performance` and a report. Nothing is staked.
+3. **Live signals for Dan:** only if the paper record shows an edge over at least a
+   pre-set number of signals (to be fixed before stage 2 starts, e.g. 200), with a
+   confidence interval that excludes zero after costs. Then the bot shows the signal,
+   the price, Soren's estimate and the paper record. **Dan places any bet himself.**
+- Never built (brief, unchanged): automatic betting, wallet access, deposits, keys to
+  any betting or trading account.
+- The AI reads news and explains (Phase 4); the probabilities come from the statistical
+  models. News can only change a number through a tested model input.
+- As of 2026-12-12 the backtest shows Soren clearly better than the baseline, but it has
+  not been compared with market prices; simple models usually trail closing odds.
