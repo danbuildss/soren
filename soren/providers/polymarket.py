@@ -13,9 +13,12 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
 
-from soren.errors import ProviderError
-from soren.http import Budget, ProviderClient
+from soren.errors import ProviderError, UnknownTeamError
+from soren.http import Budget, ProviderClient, Response
+from soren.identity import TeamRegistry
 
 PROVIDER = "polymarket"
 GAMMA = "https://gamma-api.polymarket.com"
@@ -179,3 +182,144 @@ def probe(client: ProviderClient, *, log: Callable[[str], None] = print,
             f"best asks {top_a}; keys {', '.join(sorted(book)) if isinstance(book, dict) else ''}")
     summary["requests"] = len(client.records)
     return summary
+
+
+# ---------------------------------------------------------------- collector (D-023)
+
+# Polymarket's EPL series id, from /sports (probe runs 49165995907, 49166408527).
+EPL_SERIES = "10188"
+# Snapshot windows before kickoff: (name, upper, lower) in minutes; a quote is taken by
+# the first run with lower < minutes_to_kickoff <= upper. The collector runs every 15
+# minutes, so each window is wider than that.
+WINDOWS = (("t24h", 1440, 1320), ("t3h", 180, 120), ("t1h", 60, 30), ("close", 20, 0))
+LOOKAHEAD_MINUTES = 1440 + 60
+DEPTH_CENTS = 0.02
+
+
+@dataclass(frozen=True)
+class LinkedMarket:
+    event_id: str
+    event_slug: str | None
+    home_team_id: str
+    away_team_id: str
+    outcome: str  # home / draw / away
+    market_id: str
+    condition_id: str | None
+    token_yes: str
+    question: str
+    rules: str
+    game_start_utc: datetime | None
+    fee_schedule: dict | None
+
+
+def window_for(minutes_to_kickoff: float) -> str | None:
+    for name, upper, lower in WINDOWS:
+        if lower < minutes_to_kickoff <= upper:
+            return name
+    return None
+
+
+def _parse_time(value) -> datetime | None:
+    if not value or not isinstance(value, str):
+        return None
+    v = value.strip().replace("Z", "+00:00").replace(" ", "T", 1)
+    if v.endswith("+00"):
+        v += ":00"
+    try:
+        dt = datetime.fromisoformat(v)
+    except ValueError:
+        return None
+    return dt.astimezone(UTC) if dt.tzinfo else None
+
+
+def link_event(e: dict, registry: TeamRegistry) -> tuple[list[LinkedMarket], str | None]:
+    """The three result markets of one match event, or a reason they cannot be used.
+    Team names must match the alias table exactly; nothing is guessed."""
+    title = str(e.get("title") or "")
+    if " vs. " not in title:
+        return [], f"title not 'Home vs. Away': {_clip(title, 80)}"
+    home_name, away_name = (x.strip() for x in title.split(" vs. ", 1))
+    try:
+        home = registry.resolve(PROVIDER, home_name)
+        away = registry.resolve(PROVIDER, away_name)
+    except UnknownTeamError as err:
+        return [], f"unknown team name in {_clip(title, 80)}: {err}"
+    out: dict[str, LinkedMarket] = {}
+    for m in e.get("markets") or []:
+        if not isinstance(m, dict) or m.get("sportsMarketType") != "moneyline":
+            continue
+        group = str(m.get("groupItemTitle") or "")
+        outcome = ("home" if group == home_name else "away" if group == away_name
+                   else "draw" if group.lower().startswith("draw") else None)
+        outcomes, tokens = _list(m.get("outcomes")), _list(m.get("clobTokenIds"))
+        if outcome is None or "Yes" not in outcomes or len(tokens) != len(outcomes):
+            return [], f"unexpected market '{_clip(m.get('question'), 80)}' in {title}"
+        if outcome in out:
+            return [], f"two '{outcome}' markets in {title}"
+        out[outcome] = LinkedMarket(
+            event_id=str(e.get("id")), event_slug=e.get("slug"), home_team_id=home,
+            away_team_id=away, outcome=outcome, market_id=str(m.get("id")),
+            condition_id=m.get("conditionId"), token_yes=str(tokens[outcomes.index("Yes")]),
+            question=str(m.get("question") or ""), rules=str(m.get("description") or ""),
+            game_start_utc=_parse_time(m.get("gameStartTime")) or _parse_time(
+                e.get("startTime")),
+            fee_schedule=m.get("feeSchedule") if isinstance(m.get("feeSchedule"), dict)
+            else None)
+    if set(out) != {"home", "draw", "away"}:
+        return [], f"expected home/draw/away markets in {title}, found {sorted(out)}"
+    return [out["home"], out["draw"], out["away"]], None
+
+
+def _price(level) -> float | None:
+    try:
+        p = float(level.get("price"))
+    except (AttributeError, TypeError, ValueError):
+        return None
+    return p if 0 <= p <= 1 else None
+
+
+def _size(level) -> float:
+    try:
+        return float(level.get("size"))
+    except (AttributeError, TypeError, ValueError):
+        return 0.0
+
+
+def book_quote(book) -> dict:
+    """Best prices and depth from a CLOB order book, whatever order the levels arrive in."""
+    if not isinstance(book, dict):
+        raise ProviderError(PROVIDER, "parse", "order book: expected an object")
+    bids = [b for b in book.get("bids") or [] if _price(b) is not None]
+    asks = [a for a in book.get("asks") or [] if _price(a) is not None]
+    bb = max((_price(b) for b in bids), default=None)
+    ba = min((_price(a) for a in asks), default=None)
+    q = {"best_bid": bb, "best_ask": ba,
+         "mid": round((bb + ba) / 2, 4) if bb is not None and ba is not None else None,
+         "last_trade": _price({"price": book.get("last_trade_price")}),
+         "bid_size": sum(_size(b) for b in bids if _price(b) == bb) if bb is not None else None,
+         "ask_size": sum(_size(a) for a in asks if _price(a) == ba) if ba is not None else None,
+         "bid_depth_2c": sum(_size(b) for b in bids if bb - _price(b) <= DEPTH_CENTS + 1e-9)
+         if bb is not None else None,
+         "ask_depth_2c": sum(_size(a) for a in asks if _price(a) - ba <= DEPTH_CENTS + 1e-9)
+         if ba is not None else None,
+         "book_hash": book.get("hash")}
+    return q
+
+
+def fetch_events(client: ProviderClient) -> tuple[Response, list[dict]]:
+    """Open EPL events (one page holds a matchday's worth; more pages are followed)."""
+    first = None
+    out: list[dict] = []
+    for page in range(MAX_PAGES):
+        resp = client.get(f"{GAMMA}/events", params={
+            "series_id": EPL_SERIES, "active": "true", "closed": "false", "limit": PAGE,
+            "offset": page * PAGE})
+        first = first or resp
+        body = resp.json()
+        items = body.get("data", body.get("events")) if isinstance(body, dict) else body
+        if not isinstance(items, list):
+            raise ProviderError(PROVIDER, "parse", "events: expected a list")
+        out.extend(e for e in items if isinstance(e, dict))
+        if len(items) < PAGE:
+            break
+    return first, out

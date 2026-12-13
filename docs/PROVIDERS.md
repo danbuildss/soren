@@ -7,7 +7,7 @@
 | football-data.co.uk CSVs | **Second results source — confirms scores (D-009)** | Public CSV, no key | Check site terms before commercial use (research use) | ✅ 2026-12-12 — 140 results, latest 6 Dec, 20 teams |
 | Football-Data.org v4 | Independent check of fixtures and scores | Token in `X-Auth-Token` header | Free tier (10 req/min per its site) | ⏸ Paused — browser safety warning at sign-up (D-009) |
 | Fantasy Premier League feed | **Current-season fixtures and results (D-011)** | Public, no key | Undocumented; re-check terms before commercial use | ✅ 2026-12-12 — 380 fixtures, 140 finished with scores |
-| Polymarket (Gamma/CLOB) | Market comparison, read-only (D-023) | Public | `POLYMARKET_DAILY_BUDGET` (500) | Probe built; collector next |
+| Polymarket (Gamma/CLOB) | Market comparison, read-only (D-023) | Public | `POLYMARKET_DAILY_BUDGET` (500) | Collector built (D-023) |
 
 ## OpenFootball
 - URL pattern: `https://raw.githubusercontent.com/openfootball/football.json/master/<season>/en.1.json`
@@ -78,3 +78,17 @@ Sources consulted (third-party descriptions; treat as leads, not facts):
   FPL.
 - Team names are mapped by exact name (`football_data_uk` aliases). They were observed
   for the 20 current clubs; names from older seasons are not mapped yet.
+
+## Polymarket (read-only, D-023)
+- Gamma `/events?series_id=10188` (EPL series, from `/sports` code `epl`) lists match
+  events titled `Home FC vs. Away FC`; side events add " - More Markets" or
+  " - First Team to Score" and are ignored.
+- Each match event has three `moneyline` markets (home win, draw, away win), each a
+  Yes/No market; the "Yes" token's CLOB `/book` gives the prices.
+- Team names are matched exactly (`polymarket` aliases in `config/teams/en.1.toml`).
+- Fees as published (2026-12-13): `sports_fees_v3`, rate 0.05, taker only.
+- Cancellation rule (as published 2026-12-13): a match not started within about two days
+  resolves the team markets "No" and the draw market "Yes"; such matches are excluded
+  from comparisons.
+- `/prices-history` answered HTTP 410 for closed match markets (2026-12-13), so prices are
+  collected before kickoff; past prices cannot be fetched later.

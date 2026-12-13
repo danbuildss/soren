@@ -1,0 +1,40 @@
+# D-023: store Polymarket match prices before kickoff (read-only, public endpoints, no
+# keys). Started every 15 minutes by cron-job.org (D-020); a run with no match in the
+# next 25 hours makes no request to Polymarket.
+name: polymarket-collect
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: polymarket-collect
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write   # failure alerts (.github/actions/alert)
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      PYTHONUNBUFFERED: "1"
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv venv --allow-existing && uv pip install -e .
+      - name: Collect Polymarket prices
+        run: uv run soren polymarket collect --competition en.1 --trigger dispatch
+      - name: Alert on failure
+        if: failure()
+        uses: ./.github/actions/alert
+        with:
+          outcome: failure
+      - name: Close alert on recovery
+        if: success()
+        uses: ./.github/actions/alert
+        with:
+          outcome: success
