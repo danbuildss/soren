@@ -308,3 +308,28 @@ news, thin markets). That needs Polymarket prices stored over time.
   prices for that round are published.
 - **Before Dan uses Polymarket himself** he checks it is allowed where he lives;
   Soren only reads public prices either way.
+
+## D-024 — Read Polymarket's past match prices (read-only) and compare with bookmakers
+Status: **Approved by Dan (2026-12-13, in chat):** "approve D-024". Extends D-023 (D-021
+stage 1, measure only).
+Found 2026-12-13 (probe run 49168278924): Polymarket's Data API v2
+(`data-api.polymarket.com/v2/prices-history`) returns past prices for closed EPL match
+markets back to 15 Aug 2025. Detail depends on age: 1 minute (last week), 5 minutes
+(weeks), 3 hours (last season). The last point of a range can be the settled price, so
+only points before the listed start are used.
+- **What is stored (append-only, new migration):** for every past EPL match on Polymarket,
+  for home win / draw / away win, the price at about 24 h, 3 h and 1 h before kickoff and
+  the last price before the start, with the time of the point actually returned (older
+  matches give older points; the report shows how old).
+- **Linking:** as D-023: exact team names (aliases added only from names the API shows).
+  The stored fixture must have finished, Polymarket's start must be within 15 minutes of
+  Soren's stored kickoff, and Polymarket's settlement must agree with the stored result.
+  Anything else is reported and skipped, never guessed. A price is used only if its whole
+  time bucket ended before the start (no price from after kickoff).
+- **Comparison:** Polymarket (three prices scaled to sum to 1) against the bookmaker
+  closing price (Pinnacle where football-data.co.uk has it, otherwise the market average)
+  and against results: log loss, gap in probability points, and whether Polymarket's
+  price moved towards the bookmaker close before kickoff. Postponed or abandoned matches
+  are excluded (their markets settle by a special rule).
+- **Not included:** suggestions to Dan, paper positions (D-021 stage 2), paid data.
+- **Cost:** free; a few thousand public read requests, run by hand like `market-compare`.

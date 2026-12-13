@@ -93,6 +93,8 @@ def get_settings() -> Settings:
             "fpl": _int_env("FPL_DAILY_BUDGET", 100),
             # D-023: read-only public prices; a probe uses at most 15 requests.
             "polymarket": _int_env("POLYMARKET_DAILY_BUDGET", 500),
+            # D-024: one-off read-back of past prices, about 12 requests per match.
+            "polymarket_history": _int_env("POLYMARKET_HISTORY_DAILY_BUDGET", 8000),
         },
         cache_dir=Path(os.environ.get("SOREN_CACHE_DIR", ROOT / "data" / "cache")),
     )

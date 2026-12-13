@@ -265,6 +265,49 @@ def cmd_polymarket_collect(args) -> int:
     return 0
 
 
+def cmd_polymarket_backfill(args) -> int:
+    """D-024: read back Polymarket's past EPL match prices (resumable)."""
+    from soren.db.connection import connect
+    from soren.db.repository import record_request
+    from soren.identity import TeamRegistry
+    from soren.jobs.backfill_polymarket import backfill
+    from soren.jobs.runs import job_run
+    from soren.providers import polymarket as pm
+
+    comp = get_competition(args.competition)
+    registry = TeamRegistry.load(comp.code)
+    url = get_settings().require_db()
+    with connect(url, autocommit=True) as runs_conn, connect(url, autocommit=True) as conn:
+        try:
+            with job_run(runs_conn, f"polymarket_backfill:{comp.code}",
+                         trigger=args.trigger) as run:
+                client = ProviderClient(
+                    pm.HISTORY_PROVIDER, _budget(pm.HISTORY_PROVIDER, runs_conn),
+                    max_attempts=3,
+                    on_request=lambda r: record_request(runs_conn, run.id, r))
+                backfill(conn, client, comp, registry, max_matches=args.max_matches,
+                         summary=run.summary)
+        except JobAlreadyRunningError as e:
+            print(f"skipped: {e}")
+            return 3
+    return 0
+
+
+def cmd_report_polymarket(args) -> int:
+    from soren.db.connection import connect
+    from soren.evaluation.polymarket import load, render
+
+    comp = get_competition(args.competition)
+    with connect(get_settings().require_db()) as conn:
+        md = render(*load(conn, comp.code), comp.code)
+    out = Path(args.out or ROOT / "reports" / f"polymarket_history_{comp.code}.md")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(md)
+    print(md)
+    print(f"written to {out}")
+    return 0
+
+
 def cmd_providers_check(args) -> int:
     from soren.providers import api_football, football_data
     from soren.providers import openfootball as of
@@ -598,6 +641,10 @@ def build_parser() -> argparse.ArgumentParser:
     mr.add_argument("--competition", default="en.1")
     mr.add_argument("--out")
     mr.set_defaults(fn=cmd_report_market)
+    rp = rep.add_parser("polymarket", help="Polymarket past prices vs bookmakers (D-024)")
+    rp.add_argument("--competition", default="en.1")
+    rp.add_argument("--out")
+    rp.set_defaults(fn=cmd_report_polymarket)
     c = rep.add_parser("coverage", help="write the dataset coverage report")
     c.add_argument("--competition", default="en.1")
     c.add_argument("--out")
@@ -628,6 +675,11 @@ def build_parser() -> argparse.ArgumentParser:
     # Must be one of agent_runs.trigger's allowed values (migration 0001).
     pcl.add_argument("--trigger", default="cli", choices=["schedule", "manual", "cli", "test"])
     pcl.set_defaults(fn=cmd_polymarket_collect)
+    pb = pm.add_parser("backfill", help="read back past Polymarket match prices (D-024)")
+    pb.add_argument("--competition", default="en.1")
+    pb.add_argument("--max-matches", type=int, default=None)
+    pb.add_argument("--trigger", default="cli", choices=["schedule", "manual", "cli", "test"])
+    pb.set_defaults(fn=cmd_polymarket_backfill)
 
     prov = sub.add_parser("providers").add_subparsers(dest="sub", required=True)
     pc = prov.add_parser("check", help="verify access to each data provider")

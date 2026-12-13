@@ -111,5 +111,9 @@
 - [x] Polymarket discovery probe (`soren polymarket probe`)
 - [x] **(Dan)** Run `polymarket-probe` (3 runs; match markets found)
 - [x] Polymarket read-only collector (D-023)
-- [ ] **(Dan)** db-migrate (0006) and a cron-job.org timer for `polymarket-collect` (every 15 min)
+- [x] **(Dan)** db-migrate (0006) and a cron-job.org timer for `polymarket-collect` (every 15 min)
 - [ ] Polymarket vs Pinnacle report (after Matchday 16 closing prices)
+- [x] **(Dan)** Decide D-024 (read back past Polymarket prices): approved
+- [x] Past-price reader and Polymarket vs bookmakers report (D-024)
+- [ ] **(Dan)** db-migrate (0007), then run `polymarket-history`
+- [ ] Add any team names the first `polymarket-history` run could not map; run it again

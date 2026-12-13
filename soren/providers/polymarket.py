@@ -222,6 +222,7 @@ class LinkedMarket:
     rules: str
     game_start_utc: datetime | None
     fee_schedule: dict | None
+    settled_yes: float | None = None  # final "Yes" price of a closed market (1 or 0)
 
 
 def window_for(minutes_to_kickoff: float) -> str | None:
@@ -244,9 +245,28 @@ def _parse_time(value) -> datetime | None:
     return dt.astimezone(UTC) if dt.tzinfo else None
 
 
-def link_event(e: dict, registry: TeamRegistry) -> tuple[list[LinkedMarket], str | None]:
+def _group_of(m: dict, history: bool) -> str:
+    """The market's side as Polymarket labels it. Older (2025-26) markets may lack
+    `groupItemTitle`; then the question 'Will <team> win on <date>?' or '... draw ...'
+    is read instead (history only)."""
+    group = str(m.get("groupItemTitle") or "")
+    if group or not history:
+        return group
+    q = str(m.get("question") or "")
+    if "draw" in q.lower():
+        return "Draw"
+    if q.startswith("Will ") and " win on " in q:
+        return q[5:q.index(" win on ")].strip()
+    return ""
+
+
+def link_event(e: dict, registry: TeamRegistry, *, history: bool = False,
+               ) -> tuple[list[LinkedMarket], str | None]:
     """The three result markets of one match event, or a reason they cannot be used.
-    Team names must match the alias table exactly; nothing is guessed."""
+    Team names must match the alias table exactly; nothing is guessed.
+
+    history=True (D-024, closed events): markets without a `sportsMarketType` are accepted
+    and other markets in the event are skipped rather than rejecting the event."""
     title = str(e.get("title") or "")
     if " vs. " not in title:
         return [], f"title not 'Home vs. Away': {_clip(title, 80)}"
@@ -258,14 +278,25 @@ def link_event(e: dict, registry: TeamRegistry) -> tuple[list[LinkedMarket], str
         return [], f"unknown team name in {_clip(title, 80)}: {err}"
     out: dict[str, LinkedMarket] = {}
     for m in e.get("markets") or []:
-        if not isinstance(m, dict) or m.get("sportsMarketType") != "moneyline":
+        if not isinstance(m, dict):
             continue
-        group = str(m.get("groupItemTitle") or "")
+        kind = m.get("sportsMarketType")
+        if kind != "moneyline" and not (history and not kind):
+            continue
+        group = _group_of(m, history)
         outcome = ("home" if group == home_name else "away" if group == away_name
                    else "draw" if group.lower().startswith("draw") else None)
         outcomes, tokens = _list(m.get("outcomes")), token_ids(m)
+        if outcome is None and history and not kind:
+            continue  # an untyped side market in an old event
         if outcome is None or "Yes" not in outcomes or len(tokens) != len(outcomes):
             return [], f"unexpected market '{_clip(m.get('question'), 80)}' in {title}"
+        prices = _list(m.get("outcomePrices"))
+        try:
+            settled = (float(prices[outcomes.index("Yes")])
+                       if len(prices) == len(outcomes) else None)
+        except (TypeError, ValueError):
+            settled = None
         if outcome in out:
             return [], f"two '{outcome}' markets in {title}"
         out[outcome] = LinkedMarket(
@@ -276,7 +307,8 @@ def link_event(e: dict, registry: TeamRegistry) -> tuple[list[LinkedMarket], str
             game_start_utc=_parse_time(m.get("gameStartTime")) or _parse_time(
                 e.get("startTime")),
             fee_schedule=m.get("feeSchedule") if isinstance(m.get("feeSchedule"), dict)
-            else None)
+            else None,
+            settled_yes=settled if history else None)
     if set(out) != {"home", "draw", "away"}:
         return [], f"expected home/draw/away markets in {title}, found {sorted(out)}"
     return [out["home"], out["draw"], out["away"]], None
@@ -335,3 +367,60 @@ def fetch_events(client: ProviderClient) -> tuple[Response, list[dict]]:
         if len(items) < PAGE:
             break
     return first, out
+
+
+# ---------------------------------------------------------------- past prices (D-024)
+
+HISTORY_PROVIDER = "polymarket_history"  # its own daily request budget
+# Fixed points before Polymarket's listed start: (name, seconds before the start).
+HISTORY_POINTS = (("t24h", 86400), ("t3h", 10800), ("t1h", 3600), ("close", 60))
+CLOSED_MAX_PAGES = 60  # up to 6,000 closed events (match and side events together)
+
+
+def fetch_closed_events(client: ProviderClient, *, max_pages: int = CLOSED_MAX_PAGES,
+                        ) -> list[tuple[Response, list[dict]]]:
+    """All closed EPL events, oldest first, one (response, events) pair per page."""
+    pages = []
+    for page in range(max_pages):
+        resp = client.get(f"{GAMMA}/events", params={
+            "series_id": EPL_SERIES, "closed": "true", "order": "startTime",
+            "ascending": "true", "limit": PAGE, "offset": page * PAGE})
+        body = resp.json()
+        items = body.get("data", body.get("events")) if isinstance(body, dict) else body
+        if not isinstance(items, list):
+            raise ProviderError(PROVIDER, "parse", "events: expected a list")
+        pages.append((resp, [e for e in items if isinstance(e, dict)]))
+        if len(items) < PAGE:
+            break
+    return pages
+
+
+def price_before(body, as_of: datetime, start: datetime) -> tuple[dict | None, str | None]:
+    """The usable point from a Data API v2 `/prices-history?as_of=` answer.
+
+    Returns ({price, price_ts, resolution_seconds}, None) or (None, reason). A point is
+    usable only if it is at or before `as_of` and its whole time bucket ended by the
+    listed start, so no price from after kickoff (or the settled 1/0) can slip in."""
+    pts = body.get("data") if isinstance(body, dict) else None
+    if not isinstance(pts, list):
+        raise ProviderError(PROVIDER, "parse", "prices-history: expected {'data': [...]}")
+    best = None
+    for p in pts:
+        if not isinstance(p, dict):
+            continue
+        try:
+            ts = datetime.fromtimestamp(int(p["timestamp"]), UTC)
+            price = float(p["price"])
+            res = int(p.get("resolution_seconds") or 0)
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+        if not 0 <= price <= 1 or ts > as_of:
+            continue
+        if best is None or ts > best["price_ts"]:
+            best = {"price": price, "price_ts": ts, "resolution_seconds": res}
+    if best is None:
+        return None, "no price at or before this time"
+    end = best["price_ts"].timestamp() + best["resolution_seconds"]
+    if best["price_ts"] >= start or end > start.timestamp():
+        return None, "only point's time bucket reaches past the start"
+    return best, None

@@ -1,0 +1,40 @@
+# D-024: read back Polymarket's past EPL match prices (read-only) and compare them with
+# bookmakers and results. Manual only. Resumable: a rerun carries on where it stopped.
+name: polymarket-history
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: polymarket-history
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONUNBUFFERED: "1"
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv venv --allow-existing && uv pip install -e '.[models]'
+      - name: Read past Polymarket prices
+        # A step timeout fails this step only, so the report below still runs on what
+        # was stored; a rerun skips the prices already stored.
+        timeout-minutes: 45
+        run: uv run soren polymarket backfill --competition en.1 --trigger manual
+      - name: Polymarket vs bookmakers report
+        if: ${{ !cancelled() }}
+        run: uv run soren report polymarket --competition en.1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: polymarket-history-report
+          path: reports/polymarket_history_en.1.md
+          if-no-files-found: ignore
