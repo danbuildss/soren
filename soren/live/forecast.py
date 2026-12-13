@@ -45,13 +45,16 @@ def freshness(conn, competition: str, season: str, now: datetime,
         reasons.append(f"current-season data last downloaded {row['at']:%Y-%m-%d %H:%M} UTC, "
                        f"more than {int(max_sync_age.total_seconds() // 3600)} hours ago")
     missing = conn.execute(
-        """select count(*) as n from soren.fixtures f join soren.seasons s on s.id=f.season_id
+        """select f.home_team_id, f.away_team_id, f.kickoff_utc
+           from soren.fixtures f join soren.seasons s on s.id=f.season_id
            where f.competition_code=%s and s.label=%s
              and f.status in ('scheduled','result_unavailable')
-             and f.kickoff_utc < %s""",
-        (competition, season, now - result_grace)).fetchone()["n"]
+             and f.kickoff_utc < %s order by f.kickoff_utc""",
+        (competition, season, now - result_grace)).fetchall()
     if missing:
-        reasons.append(f"{missing} played match(es) still have no result")
+        ex = ", ".join(f"{m['home_team_id']} v {m['away_team_id']} "
+                       f"({m['kickoff_utc']:%d %b %H:%M} UTC)" for m in missing[:4])
+        reasons.append(f"{len(missing)} played match(es) still have no result ({ex})")
     return reasons
 
 

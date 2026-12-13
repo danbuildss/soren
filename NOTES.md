@@ -5,6 +5,23 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-13 — Session 1, part 14: AI chat live; cron-job.org as the clock; 4 results waiting
+
+- **Bot:** Dan added `BANKR_LLM_KEY`. Poll run of 08:57 UTC: 2 messages, 1 command, 1 AI
+  answer that passed the number check. The bot is @asksorenbot.
+- **Scheduler:** no `schedule` run had ever started until about 09:00 UTC on 13 Dec
+  (one `telegram-poll`, one `sync-current`), then none again by 14:27. Dan chose
+  cron-job.org (D-020). Three jobs call `workflow_dispatch`, and all three test runs
+  returned 204. The token expires 2027-03-13.
+- **Data:** the sync runs at 08:09, 09:07 and 14:33 UTC all reported "4 played match(es)
+  still have no result". FPL has not marked them `finished`, so nothing is scored yet,
+  and new forecasts abstain (9 abstentions at 14:33; existing forecasts are kept). The
+  log did not name the matches. Now the FPL step logs, for each, what FPL reports
+  (started, finished_provisional, minutes, score), and the health check names them.
+  The fix waits on that evidence.
+
+---
+
 ## 2026-12-12 — Session 1, part 13: bot setup, and a reply that did not arrive
 
 - Dan ran `db-migrate` (0004 applied, run 49026755336) and added the bot secrets.

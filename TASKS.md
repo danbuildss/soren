@@ -80,8 +80,11 @@
 - [x] Allowlist enforcement + tests
 - [x] Typed questions through Bankr's AI, number check, $5/day cap (D-019)
 - [x] Sync every 3 hours (D-018)
-- [ ] **(Dan)** Merge; run `db-migrate`; add secrets `TELEGRAM_BOT_TOKEN`,
+- [x] **(Dan)** Merge; run `db-migrate`; add secrets `TELEGRAM_BOT_TOKEN`,
       `TELEGRAM_ALLOWED_USER_IDS`, `BANKR_LLM_KEY`; send `/start`
+- [x] **(Dan)** cron-job.org timers for bot, data and backup (D-020)
+- [ ] Find out why FPL has not finalised 4 played matches (diagnostics added)
+- [ ] **(Dan)** Renew the cron-job.org GitHub token before 2027-03-13
 - [ ] **(Dan)** Optional: repository variable `TELEGRAM_ENABLED` = 1 for briefings
 - [ ] Check the first real AI reply and the logged cost against Bankr's credit page
 - [ ] Later: /report /history

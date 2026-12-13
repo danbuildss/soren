@@ -58,6 +58,9 @@ def test_postponed_without_kickoff_is_flagged_and_skipped():
 def test_long_overdue_results_flagged():
     p = parse([fx(1, 1, 2, "2026-12-01T15:00:00Z")])
     assert ("results_missing", IssueAction.FLAGGED) in codes(p)
+    detail = next(i.detail for i in p.issues if i.code == "results_missing")
+    # the log says which match FPL has not finalised, and what FPL reports about it
+    assert " v " in detail and "finished_provisional=" in detail and "started=" in detail
 
 
 def test_season_rollover_is_detected():

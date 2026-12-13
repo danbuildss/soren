@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-12 20:25 UTC_
+_Last updated: 2026-12-13 14:55 UTC_
 
 **Now:** Soren is live (Phase 3) and its backend is hardened (D-015). The second free
 results source, football-data.co.uk (D-009), is merged. Backups work. The first run
@@ -13,7 +13,15 @@ The first unattended scheduled run is 22:47 UTC tonight.
 Telegram bot), D-018 (sync every 3 hours) and D-019 (typed questions through Bankr's AI,
 capped at $5 a day). D-016 (the market yardstick) still waits for Dan.
 
-## Telegram bot (D-017, D-018, D-019): built, awaiting merge and setup
+## Live now (as of 2026-12-13 14:55 UTC)
+- Telegram bot @asksorenbot answers Dan; AI chat through Bankr works (first answer
+  08:57 UTC, passed the number check).
+- cron-job.org starts the bot every 10 minutes, the data run every 3 hours and the
+  backup weekly (D-020). Token expires 2027-03-13.
+- **Open:** 4 played matches have no final result from FPL, so nothing is scored yet and
+  forecasts for new matches abstain. Diagnostics added to name them.
+
+## Telegram bot (D-017, D-018, D-019): live
 - Commands, typed questions (AI with a number check and a $5/day cap), daily briefing.
 - Private: allowlisted user ids only. Read-only. Message text is never stored.
 - To go live: merge, run `db-migrate` (migration `0004`), add the secrets

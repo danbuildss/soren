@@ -4,8 +4,25 @@ _First written 2026-12-12 (D-015). Plain-language guide to keeping Soren's backe
 
 ## What runs on its own
 
-All times are UTC. Scheduled jobs run from the `main` branch only. GitHub can start a
-scheduled job a few minutes late.
+All times are UTC. Scheduled jobs run from the `main` branch only.
+
+**The clock is cron-job.org (D-020).** GitHub's own scheduler started almost nothing:
+the first `schedule` runs came on 13 Dec around 09:00 UTC, then stopped again for hours.
+So three free cron-job.org jobs press "Run workflow" through GitHub's API:
+
+| cron-job.org job | Starts | When |
+|---|---|---|
+| `soren bot` | `telegram-poll` | every 10 minutes |
+| `soren data` | `sync-current` | every 3 hours at :17 |
+| `soren backup` | `backup` | Sundays 03:23 (Lagos time in cron-job.org; the hour does not matter) |
+
+- They use one fine-grained GitHub token: this repository only, "Actions: read and
+  write". **It expires on 2027-03-13.** Before then, make a new one (same settings) and
+  paste it into each job's `Authorization` header (`Bearer github_pat_…`).
+- If it leaks: GitHub → Settings → Developer settings → Personal access tokens → delete it.
+- A test run in cron-job.org should show **204**; 401/403 means the token is wrong or
+  expired.
+- The GitHub crons stay as a second clock. Concurrency groups stop duplicates.
 
 | Workflow | When | What it does |
 |---|---|---|

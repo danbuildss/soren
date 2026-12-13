@@ -53,6 +53,9 @@ def ingest_current(conn: psycopg.Connection, client: ProviderClient, comp: Compe
     })
     log(f"{season}: {len(parsed.matches)} fixtures from FPL ({dict(changes)}), "
         f"{len(parsed.issues) + len(extra)} data-quality issues")
+    for i in parsed.issues:
+        if i.code == "results_missing":
+            log(f"waiting for FPL to finalise: {i.detail}")
     if postponed:
         log(f"marked {postponed} fixtures postponed (no kickoff time in FPL)")
     if restored:
