@@ -57,8 +57,9 @@ def _is_epl(entry: dict) -> bool:
 
 def is_match_event(e: dict) -> bool:
     """A single match (title like 'Arsenal FC vs. Chelsea FC'), not a side market."""
+    # Polymarket names side events "<match> - More Markets", "- First Team to Score", ...
     t = str(e.get("title") or "").lower()
-    return " vs" in t and not any(w in t for w in SIDE_WORDS)
+    return " vs" in t and " - " not in t and not any(w in t for w in SIDE_WORDS)
 
 
 def _events(client: ProviderClient, params: dict) -> list[dict]:
@@ -137,7 +138,8 @@ def probe(client: ProviderClient, *, log: Callable[[str], None] = print,
             log(f"    rules: {_clip(m.get('description'), 700)}")
 
     # Past matches: can prices before kickoff be read back afterwards?
-    closed = [e for e in _events(client, {"tag_slug": "epl", "closed": "true",
+    where = {"series_id": series[0]} if series else {"tag_slug": "epl"}
+    closed = [e for e in _events(client, {**where, "closed": "true",
                                           "order": "endDate", "ascending": "false"})
               if is_match_event(e)]
     summary["closed_match_events_seen"] = len(closed)
@@ -147,13 +149,23 @@ def probe(client: ProviderClient, *, log: Callable[[str], None] = print,
         if not m:
             continue
         tok = _list(m["clobTokenIds"])[0]
-        hist = client.get(f"{CLOB}/prices-history",
-                          params={"market": tok, "interval": "max", "fidelity": 60}).json()
-        pts = hist.get("history") if isinstance(hist, dict) else None
-        summary["history_points"] = len(pts or [])
-        log(f"price history for '{_clip(m.get('question'), 80)}' ({_clip(e.get('title'), 60)}, "
-            f"game start {e.get('gameStartTime') or e.get('endDate')}): "
-            f"{len(pts or [])} points; first {(pts or [None])[0]}; last {(pts or [None])[-1]}")
+        start = e.get("startTime") or m.get("gameStartTime") or e.get("endDate")
+        log(f"\npast match: {_clip(e.get('title'), 80)} | start {start} | "
+            f"market '{_clip(m.get('question'), 80)}' | token {str(tok)[:12]}…")
+        tries = [{"market": tok, "interval": "max", "fidelity": 60},
+                 {"market": tok, "interval": "1w", "fidelity": 60},
+                 {"market": tok, "interval": "all"}]
+        for params in tries:
+            try:
+                hist = client.get(f"{CLOB}/prices-history", params=params).json()
+            except ProviderError as err:  # e.g. HTTP 410 for closed markets
+                log(f"  prices-history {params}: refused ({err})")
+                continue
+            pts = hist.get("history") if isinstance(hist, dict) else None
+            summary["history_points"] = len(pts or [])
+            log(f"  prices-history {params}: {len(pts or [])} points; "
+                f"first {(pts or [None])[0]}; last {(pts or [None])[-1]}")
+            break
 
     if token:
         book = client.get(f"{CLOB}/book", params={"token_id": token}).json()
