@@ -233,7 +233,7 @@ def cmd_polymarket_probe(args) -> int:
     nothing and needs no database."""
     from soren.providers import polymarket as pm
 
-    client = pm.make_client(Budget(pm.PROVIDER, 15), max_attempts=2)
+    client = pm.make_client(Budget(pm.PROVIDER, 30), max_attempts=2)
     summary = pm.probe(client)
     print(json.dumps(summary, indent=2, default=str)[:4000])
     return 0 if summary.get("events") else 1

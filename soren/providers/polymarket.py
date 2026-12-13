@@ -20,7 +20,10 @@ from soren.http import Budget, ProviderClient
 PROVIDER = "polymarket"
 GAMMA = "https://gamma-api.polymarket.com"
 CLOB = "https://clob.polymarket.com"
-EPL_WORDS = ("epl", "premier league", "english premier")
+EPL_SPORT_CODES = ("epl",)  # Gamma /sports codes; "premier league" also matches cricket (IPL)
+# Words that mark side markets of a match (props, corners), not the 1X2 result.
+SIDE_WORDS = ("player props", "corners", "cards", "goalscorer", "both teams", "halftime",
+              "half time", "exact score", "total goals", "o/u", "over/under", "spread")
 PAGE = 100
 MAX_PAGES = 5
 
@@ -49,9 +52,13 @@ def _clip(text, n: int = 300) -> str:
 
 
 def _is_epl(entry: dict) -> bool:
-    hay = " ".join(str(entry.get(k) or "") for k in
-                   ("sport", "label", "name", "title", "slug", "series")).lower()
-    return any(w in hay for w in EPL_WORDS)
+    return str(entry.get("sport") or "").lower() in EPL_SPORT_CODES
+
+
+def is_match_event(e: dict) -> bool:
+    """A single match (title like 'Arsenal FC vs. Chelsea FC'), not a side market."""
+    t = str(e.get("title") or "").lower()
+    return " vs" in t and not any(w in t for w in SIDE_WORDS)
 
 
 def _events(client: ProviderClient, params: dict) -> list[dict]:
@@ -85,39 +92,68 @@ def probe(client: ProviderClient, *, log: Callable[[str], None] = print,
         log("sports keys seen: " + ", ".join(sorted({k for s in sports[:5]
                                                      if isinstance(s, dict) for k in s})))
 
+    codes = sorted({str(x.get("sport")) for x in sports if isinstance(x, dict)})
+    soccer_like = [c for c in codes if any(k in c for k in ("ep", "pl", "uc", "eng"))]
+    log(f"sport codes containing ep/pl/uc/eng: {', '.join(soccer_like)[:1500]}")
+
     events: list[dict] = []
-    series = [str(s.get("series")) for s in epl if s.get("series")]
+    series = [str(x.get("series")) for x in epl if x.get("series")]
     for sid in series[:2]:
         events += _events(client, {"series_id": sid, "active": "true", "closed": "false"})
-    if not events:
-        log("no events by series; trying the 'EPL' tag slug")
-        events = _events(client, {"tag_slug": "epl", "active": "true", "closed": "false"})
+    log(f"events in the 'epl' sport series {series}: {len(events)}")
+    if not any(is_match_event(e) for e in events):
+        tagged = _events(client, {"tag_slug": "epl", "active": "true", "closed": "false"})
+        log(f"events with tag 'epl': {len(tagged)}")
+        events += tagged
+    matches = [e for e in events if is_match_event(e)]
     summary["events"] = len(events)
-    log(f"open Premier League events found: {len(events)}")
-    for e in events[:40]:
-        log(f"  - {_clip(e.get('title'), 90)} | start {e.get('startDate')} | "
-            f"game start {e.get('gameStartTime') or e.get('eventDate')} | "
-            f"markets {len(e.get('markets') or [])}")
+    summary["match_events"] = len(matches)
+    log(f"open events: {len(events)}; single-match result events: {len(matches)}")
+    for e in matches[:30]:
+        log(f"  - {_clip(e.get('title'), 90)} | game start "
+            f"{e.get('gameStartTime') or e.get('eventDate') or e.get('endDate')} | "
+            f"markets {len(e.get('markets') or [])} | slug {e.get('slug')}")
 
     token = None
-    for e in events[:sample_events]:
-        log(f"\nEVENT {_clip(e.get('title'), 120)}")
+    for e in matches[:sample_events]:
+        log(f"\nMATCH EVENT {_clip(e.get('title'), 120)}")
         log(f"  event keys: {', '.join(sorted(e))}")
+        log(f"  eventMetadata: {_clip(json.dumps(e.get('eventMetadata')), 300)}")
         for m in (e.get("markets") or [])[:6]:
             if not isinstance(m, dict):
                 continue
             tokens = _list(m.get("clobTokenIds"))
             token = token or (tokens[0] if tokens else None)
-            log(f"  MARKET {_clip(m.get('question'), 120)}")
+            log(f"  MARKET {_clip(m.get('question'), 120)} | group {m.get('groupItemTitle')}")
             log(f"    type={m.get('sportsMarketType')} outcomes={_list(m.get('outcomes'))} "
                 f"prices={_list(m.get('outcomePrices'))} bestBid={m.get('bestBid')} "
                 f"bestAsk={m.get('bestAsk')} lastTrade={m.get('lastTradePrice')} "
                 f"liquidity={m.get('liquidityNum') or m.get('liquidity')} "
                 f"volume={m.get('volumeNum') or m.get('volume')} "
-                f"fees={m.get('feesEnabled')}/{m.get('makerBaseFee')}/{m.get('takerBaseFee')}")
-            log(f"    rules: {_clip(m.get('description'), 400)}")
-        if e.get("markets"):
-            log(f"  market keys: {', '.join(sorted(e['markets'][0]))}")
+                f"fees={m.get('feesEnabled')}/{m.get('feeType')}/{m.get('makerBaseFee')}/"
+                f"{m.get('takerBaseFee')} "
+                f"feeSchedule={_clip(json.dumps(m.get('feeSchedule')), 200)}")
+            log(f"    gameStartTime={m.get('gameStartTime')} endDate={m.get('endDate')}")
+            log(f"    rules: {_clip(m.get('description'), 700)}")
+
+    # Past matches: can prices before kickoff be read back afterwards?
+    closed = [e for e in _events(client, {"tag_slug": "epl", "closed": "true",
+                                          "order": "endDate", "ascending": "false"})
+              if is_match_event(e)]
+    summary["closed_match_events_seen"] = len(closed)
+    log(f"\nclosed single-match events seen: {len(closed)}")
+    for e in closed[:1]:
+        m = next((m for m in e.get("markets") or [] if _list(m.get("clobTokenIds"))), None)
+        if not m:
+            continue
+        tok = _list(m["clobTokenIds"])[0]
+        hist = client.get(f"{CLOB}/prices-history",
+                          params={"market": tok, "interval": "max", "fidelity": 60}).json()
+        pts = hist.get("history") if isinstance(hist, dict) else None
+        summary["history_points"] = len(pts or [])
+        log(f"price history for '{_clip(m.get('question'), 80)}' ({_clip(e.get('title'), 60)}, "
+            f"game start {e.get('gameStartTime') or e.get('endDate')}): "
+            f"{len(pts or [])} points; first {(pts or [None])[0]}; last {(pts or [None])[-1]}")
 
     if token:
         book = client.get(f"{CLOB}/book", params={"token_id": token}).json()
