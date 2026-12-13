@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-13 18:05 UTC_
+_Last updated: 2026-12-13 18:19 UTC_
 
 **Now:** Soren is live (Phase 3) and its backend is hardened (D-015). The second free
 results source, football-data.co.uk (D-009), is merged. Backups work. The first run
@@ -25,8 +25,9 @@ capped at $5 a day). D-016 (the market yardstick) still waits for Dan.
 - Loads 17 seasons of bookmaker odds and compares Soren's past forecasts with the market.
 - First run (as of 2026-12-13 17:29 UTC) stored 2010-11 to 2016-17 before its time limit;
   batched saving is in review, then `market-compare` is rerun.
-- **Open (as of 18:03 UTC):** no data sync since 14:32 UTC; the cron-job.org data timer
-  is not firing. The 4 missing results from 12 Dec are still missing.
+- **Open (as of 18:19 UTC):** the cron-job.org data timer has not fired since 14:32 UTC
+  (Dan ran syncs by hand). The missing results were FPL scores stuck at "provisional";
+  D-022 (approved) uses them after 6 hours, flagged; fix in review.
 - D-021 (paper positions for Dan's own Polymarket decisions) approved; roadmap in
   `BUILD_PLAN.md`.
 

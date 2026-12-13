@@ -26,8 +26,10 @@
 
 ## Fantasy Premier League feed (current season)
 - `https://fantasy.premierleague.com/api/bootstrap-static/` (teams) and `/api/fixtures/`.
-- Kickoff times are UTC. Only `finished: true` with integer scores is a result; live and
-  provisional scores are ignored.
+- Kickoff times are UTC. `finished: true` with integer scores is a result. A
+  `finished_provisional` score (90+ minutes) is used only once kickoff is more than
+  6 hours old, flagged `provisional_result_used`, and corrected if FPL later changes it
+  (D-022). Live scores are ignored.
 - Team ids change every season, so teams are mapped by **name** (`fpl` aliases in
   `config/teams/en.1.toml`). Only the teams part of bootstrap-static is stored (~1.5 MB of
   player data is not).

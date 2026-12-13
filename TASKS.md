@@ -70,6 +70,9 @@
 - [x] **(Dan)** Run `db-migrate` (0005)
 - [x] Batch the odds saving (first run timed out after 7 seasons)
 - [ ] **(Dan)** Rerun `market-compare`; read the result
+- [x] Find why 12 Dec results were missing (FPL stuck on provisional)
+- [x] D-022 approved: use provisional full-time scores after 6 hours, flagged
+- [ ] **(Dan)** Check the cron-job.org "soren data" timer (has not fired since 14:32 UTC)
 - [ ] Optional: map older seasons' football-data.co.uk names to confirm 17 seasons of history
 
 ## Phase 4 — Research agents
