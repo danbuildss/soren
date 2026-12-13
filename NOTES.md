@@ -14,6 +14,10 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 - Dan approved D-022: after 6 hours the provisional full-time score is used, flagged
   `provisional_result_used`, and corrected through the existing score_changed /
   superseding-resolution path if FPL changes it.
+- The second `market-compare` run (49144298654, old slow code) was also cancelled at
+  20 minutes after reaching 2017-18, and it reloaded 2010-11 onwards: the first run had
+  saved nothing. The odds command used one transaction for the whole run, so a cut-off
+  run lost everything. It now commits each season as it finishes.
 - Dan merged the faster odds loading (PR 17) and started sync runs by hand; the
   cron-job.org data timer still needs checking.
 
