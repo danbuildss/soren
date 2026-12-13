@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-13 18:19 UTC_
+_Last updated: 2026-12-13 20:00 UTC_
 
 **Now:** Soren is live (Phase 3) and its backend is hardened (D-015). The second free
 results source, football-data.co.uk (D-009), is merged. Backups work. The first run
@@ -11,23 +11,23 @@ The first unattended scheduled run is 22:47 UTC tonight.
 
 **Research done** (`research/`, `BUILD_PLAN.md`). Dan approved D-017 (private read-only
 Telegram bot), D-018 (sync every 3 hours) and D-019 (typed questions through Bankr's AI,
-capped at $5 a day). D-016 (the market yardstick) still waits for Dan.
+capped at $5 a day). D-016 (the market yardstick) and D-021 approved and built.
 
 ## Live now (as of 2026-12-13 14:40 UTC)
 - Telegram bot @asksorenbot answers Dan; AI chat through Bankr works (first answer
   08:57 UTC, passed the number check).
 - cron-job.org starts the bot every 10 minutes, the data run every 3 hours and the
   backup weekly (D-020). Token expires 2027-03-13.
-- **Open:** 4 played matches have no final result from FPL, so nothing is scored yet and
-  forecasts for new matches abstain. Diagnostics added to name them.
+- The 4 missing 12 Dec results were FPL scores stuck at "provisional"; fixed by D-022.
 
-## Bookmaker comparison (D-016): merged; first run timed out, loading made faster
-- Loads 17 seasons of bookmaker odds and compares Soren's past forecasts with the market.
-- First run (as of 2026-12-13 17:29 UTC) stored 2010-11 to 2016-17 before its time limit;
-  batched saving is in review, then `market-compare` is rerun.
-- **Open (as of 18:19 UTC):** the cron-job.org data timer has not fired since 14:32 UTC
-  (Dan ran syncs by hand). The missing results were FPL scores stuck at "provisional";
-  D-022 (approved) uses them after 6 hours, flagged; fix in review.
+## Bookmaker comparison (D-016): first result in
+- 17 seasons of odds loaded (6,220 matches, as of 2026-12-13 19:55 UTC).
+- The bookmaker market beats every Soren model (Pinnacle closing log loss 0.9524 vs
+  Dixon-Coles 0.9713, 4,276 matches). The fixed value rule shows negative closing-line
+  value (-3.5%, t = -21.2): no edge. D-021 stays at stage 1 (measure).
+- D-022 (approved): FPL provisional scores used after 6 hours; results flowing again,
+  health green as of 18:37 UTC.
+- **Open:** the cron-job.org "soren data" timer has not fired since 14:32 UTC.
 - D-021 (paper positions for Dan's own Polymarket decisions) approved; roadmap in
   `BUILD_PLAN.md`.
 
