@@ -273,7 +273,7 @@ Found on 2026-12-13 18:08 UTC (sync run 49144822706): FPL still marked four matc
   again. Nothing in the ledger is edited.
 
 ## D-023 — Polymarket price collector (read-only), compared with Pinnacle
-Status: **Proposed (2026-12-13), awaiting Dan.** Stage 1 of D-021 (measure only).
+Status: **Approved by Dan (2026-12-13, in chat):** "approve D-023". Stage 1 of D-021 (measure only).
 Why: the first market comparison (2026-12-13 19:55 UTC, NOTES part 18) showed the sharp
 bookmaker beats every Soren model, so Soren's own numbers are not a source of bets. The
 question worth testing is whether **Polymarket's prices lag Pinnacle's** (line-ups, late

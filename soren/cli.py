@@ -228,6 +228,17 @@ def cmd_report_coverage(args) -> int:
     return 0
 
 
+def cmd_polymarket_probe(args) -> int:
+    """D-023 discovery: print what Polymarket publishes for the Premier League. Stores
+    nothing and needs no database."""
+    from soren.providers import polymarket as pm
+
+    client = pm.make_client(Budget(pm.PROVIDER, 15), max_attempts=2)
+    summary = pm.probe(client)
+    print(json.dumps(summary, indent=2, default=str)[:4000])
+    return 0 if summary.get("events") else 1
+
+
 def cmd_providers_check(args) -> int:
     from soren.providers import api_football, football_data
     from soren.providers import openfootball as of
@@ -582,6 +593,10 @@ def build_parser() -> argparse.ArgumentParser:
     rs.add_argument("--competition", default="en.1")
     rs.add_argument("--trigger", default="cli", choices=["cli", "manual", "schedule"])
     rs.set_defaults(fn=cmd_resolve)
+
+    pm = sub.add_parser("polymarket").add_subparsers(dest="sub", required=True)
+    pp = pm.add_parser("probe", help="list Polymarket's EPL markets as published (D-023)")
+    pp.set_defaults(fn=cmd_polymarket_probe)
 
     prov = sub.add_parser("providers").add_subparsers(dest="sub", required=True)
     pc = prov.add_parser("check", help="verify access to each data provider")

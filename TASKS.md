@@ -107,5 +107,7 @@
 - [ ] **(Dan)** Invite 2–3 testers
 
 ## Phase 7 — Optional
-- [ ] **(Dan)** Decide D-023 (Polymarket collector, read-only)
+- [x] **(Dan)** Decide D-023 (Polymarket collector, read-only): approved
+- [x] Polymarket discovery probe (`soren polymarket probe`)
+- [ ] **(Dan)** Run `polymarket-probe` once merged
 - [ ] Polymarket read-only adapter (D-023)

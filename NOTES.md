@@ -5,6 +5,19 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-13 — Session 1, part 19: D-023 approved; Polymarket discovery probe
+
+- Dan approved D-023 (read-only Polymarket collector compared with Pinnacle).
+- This session cannot reach Polymarket (network allowlist), so step 1 is a discovery
+  probe run on GitHub: `soren polymarket probe` (workflow `polymarket-probe`) lists the
+  Premier League sports entry, open events, each market's question, outcomes, prices,
+  best bid/ask, fees and resolution text, and one order book. It stores nothing and
+  needs no database. The collector's parser and name table are written from its log.
+- Endpoint shapes are from Polymarket's public agent-skills notes (re-read 2026-12-13);
+  the probe tolerates both list and paged responses.
+- The cron-job.org "soren data" job had never run on its own (its history was empty);
+  Dan's schedule now shows every 3 hours from 00:00 Lagos time.
+
 ## 2026-12-13 — Session 1, part 18: first market comparison (D-016)
 
 - D-022 merged; sync run 49147817985 (18:36 UTC) was fully healthy: 4 provisional
