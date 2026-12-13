@@ -27,7 +27,7 @@ jobs:
           python-version: "3.12"
       - run: uv venv --allow-existing && uv pip install -e .
       - name: Collect Polymarket prices
-        run: uv run soren polymarket collect --competition en.1 --trigger dispatch
+        run: uv run soren polymarket collect --competition en.1 --trigger schedule
       - name: Alert on failure
         if: failure()
         uses: ./.github/actions/alert
