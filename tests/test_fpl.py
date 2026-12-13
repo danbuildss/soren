@@ -44,6 +44,25 @@ def test_live_or_provisional_scores_are_not_results():
     assert r.status is FixtureStatus.RESULT_UNAVAILABLE and r.home_goals is None
 
 
+def prov(i, h, a, kickoff, hs, as_, minutes=90):
+    f = fx(i, h, a, kickoff, False, hs, as_)
+    f.update(finished_provisional=True, minutes=minutes, started=True)
+    return f
+
+
+def test_provisional_score_used_after_six_hours_and_flagged():
+    # D-022. AS_OF is 2026-12-12 12:00 UTC.
+    p = parse([prov(1, 1, 2, "2026-12-12T05:00:00Z", 3, 3),   # 7h ago: used
+               prov(2, 3, 4, "2026-12-12T07:00:00Z", 1, 0),   # 5h ago: still waiting
+               prov(3, 2, 3, "2026-12-11T15:00:00Z", 2, 0, minutes=45)])  # not full time
+    a, b, c = p.matches
+    assert (a.status, a.home_goals, a.away_goals) == (FixtureStatus.FINISHED, 3, 3)
+    assert b.status is FixtureStatus.RESULT_UNAVAILABLE and b.home_goals is None
+    assert c.status is FixtureStatus.RESULT_UNAVAILABLE
+    flagged = [i for i in p.issues if i.code == "provisional_result_used"]
+    assert len(flagged) == 1 and "D-022" in flagged[0].detail
+
+
 def test_finished_without_score_is_flagged_not_invented():
     p = parse([fx(1, 1, 2, "2026-08-22T14:00:00Z", True, None, None)])
     assert p.matches[0].status is FixtureStatus.RESULT_UNAVAILABLE

@@ -82,14 +82,22 @@ def _utc(value: str) -> datetime:
         raise ValueError("kickoff_time has no timezone")
     return dt.astimezone(UTC)
 
+PROVISIONAL_AFTER = timedelta(hours=6)  # D-022
+
+
+def _is_int(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
 
 def parse_fixtures(teams: list[dict], fixtures, *, competition: str, season: str,
                    registry: TeamRegistry, timezone: str, as_of: datetime) -> ParsedSeason:
     """Validate FPL fixtures into MatchRecords. Pure: no I/O.
 
-    Only ``finished: true`` with integer scores counts as a result. Provisional or live
-    scores are ignored. A fixture without a kickoff time (FPL's way of showing a
-    postponed, not-yet-rescheduled match) cannot be placed on a date and is flagged.
+    ``finished: true`` with integer scores counts as a result. A provisional full-time
+    score (``finished_provisional``, 90+ minutes) counts only once kickoff is more than
+    6 hours old, and is flagged (D-022). Live scores are ignored. A fixture without a
+    kickoff time (FPL's way of showing a postponed, not-yet-rescheduled match) cannot be
+    placed on a date and is flagged.
     """
     if as_of.tzinfo is None:
         raise ValueError("as_of must be timezone-aware")
@@ -136,14 +144,27 @@ def parse_fixtures(teams: list[dict], fixtures, *, competition: str, season: str
                 "the feed may already have rolled over to another season")
         hs, as_ = f.get("team_h_score"), f.get("team_a_score")
         if f.get("finished"):
-            if not (isinstance(hs, int) and isinstance(as_, int)
-                    and not isinstance(hs, bool) and not isinstance(as_, bool)):
+            if not (_is_int(hs) and _is_int(as_)):
                 issue(key, "finished_without_score", IssueAction.FLAGGED,
                       "marked finished but scores are missing; treated as no result",
                       original={"team_h_score": hs, "team_a_score": as_})
                 status, hs, as_ = FixtureStatus.RESULT_UNAVAILABLE, None, None
             else:
                 status = FixtureStatus.FINISHED
+        elif (f.get("finished_provisional") is True and _is_int(hs) and _is_int(as_)
+              and isinstance(f.get("minutes"), int) and f["minutes"] >= 90
+              and kickoff < as_of - PROVISIONAL_AFTER):
+            # D-022: FPL sometimes leaves played matches "provisional" for a day or more.
+            # After 6 hours the provisional full-time score is used and flagged; if FPL
+            # later finalises a different score, the fixture is updated (flagged
+            # score_changed) and the resolution is superseded, never edited.
+            status = FixtureStatus.FINISHED
+            issue(key, "provisional_result_used", IssueAction.FLAGGED,
+                  f"{home} v {away} {hs}-{as_}: FPL still marks it provisional "
+                  f"{(as_of - kickoff).total_seconds() / 3600:.0f}h after kickoff; "
+                  "score used (D-022), corrected if FPL finalises a different one",
+                  original={"finished": f.get("finished"), "finished_provisional": True,
+                            "minutes": f["minutes"], "score": [hs, as_]})
         else:
             if kickoff < as_of - timedelta(hours=3):
                 # What FPL says about a played match it has not finalised (for the log).

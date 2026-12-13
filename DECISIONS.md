@@ -258,3 +258,16 @@ Proposal, in stages; each stage starts only when the one before has passed:
   models. News can only change a number through a tested model input.
 - As of 2026-12-12 the backtest shows Soren clearly better than the baseline, but it has
   not been compared with market prices; simple models usually trail closing odds.
+
+## D-022 — Use FPL's provisional full-time score after 6 hours
+Status: **Approved by Dan (2026-12-13, in chat):** "Approve it".
+Found on 2026-12-13 18:08 UTC (sync run 49144822706): FPL still marked four matches of
+12 Dec as `finished_provisional` (90 minutes, scores shown) but not `finished` more than
+24 hours later, so Soren stored no result, scored nothing and abstained on new matches.
+- A match counts as finished when FPL says `finished`, or when it says
+  `finished_provisional` with 90+ minutes and integer scores and kickoff was more than
+  6 hours ago.
+- Each use is recorded as a data-quality issue `provisional_result_used` (flagged).
+- If FPL later finalises a different score, the fixture is updated (flagged
+  `score_changed`) and a new resolution supersedes the old one; forecasts are scored
+  again. Nothing in the ledger is edited.

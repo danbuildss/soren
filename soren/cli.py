@@ -179,7 +179,9 @@ def cmd_ingest_odds(args) -> int:
     seasons = of.seasons_between(args.from_season or comp.history_from,
                                  args.to_season or current_season())
     url = get_settings().require_db()
-    with connect(url, autocommit=True) as runs_conn, connect(url) as conn:
+    # autocommit: each season's `conn.transaction()` commits on its own, so a run cut
+    # off by the time limit keeps the seasons it finished and a rerun carries on.
+    with connect(url, autocommit=True) as runs_conn, connect(url, autocommit=True) as conn:
         try:
             with job_run(runs_conn, f"ingest_odds:{comp.code}", trigger=args.trigger,
                          params={"seasons": seasons}) as run:

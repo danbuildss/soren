@@ -5,6 +5,22 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-13 — Session 1, part 17: why results were missing; D-022 approved
+
+- Sync run 49144822706 (18:08 UTC) named the cause: FPL showed 7 played matches as
+  `finished_provisional` with 90 minutes and a score, but never `finished` (the four from
+  12 Dec were over 24 hours old). Soren accepts only final results, so it waited.
+  The cross-check with OpenFootball agreed on all 50 comparable results.
+- Dan approved D-022: after 6 hours the provisional full-time score is used, flagged
+  `provisional_result_used`, and corrected through the existing score_changed /
+  superseding-resolution path if FPL changes it.
+- The second `market-compare` run (49144298654, old slow code) was also cancelled at
+  20 minutes after reaching 2017-18, and it reloaded 2010-11 onwards: the first run had
+  saved nothing. The odds command used one transaction for the whole run, so a cut-off
+  run lost everything. It now commits each season as it finishes.
+- Dan merged the faster odds loading (PR 17) and started sync runs by hand; the
+  cron-job.org data timer still needs checking.
+
 ## 2026-12-13 — Session 1, part 16: faster odds loading; first comparison run timed out
 
 - `db-migrate` applied 0005. The first `market-compare` run (49138600283) was cancelled
