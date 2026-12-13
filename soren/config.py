@@ -91,6 +91,8 @@ def get_settings() -> Settings:
             # seasons' odds (D-016, one file per season, skipped once stored).
             "football_data_uk": _int_env("FOOTBALL_DATA_UK_DAILY_BUDGET", 40),
             "fpl": _int_env("FPL_DAILY_BUDGET", 100),
+            # D-023: read-only public prices; a probe uses at most 15 requests.
+            "polymarket": _int_env("POLYMARKET_DAILY_BUDGET", 500),
         },
         cache_dir=Path(os.environ.get("SOREN_CACHE_DIR", ROOT / "data" / "cache")),
     )

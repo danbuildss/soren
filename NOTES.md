@@ -5,6 +5,36 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-13 — Session 1, part 19: D-023 approved; Polymarket discovery probe
+
+- Dan approved D-023 (read-only Polymarket collector compared with Pinnacle).
+- This session cannot reach Polymarket (network allowlist), so step 1 is a discovery
+  probe run on GitHub: `soren polymarket probe` (workflow `polymarket-probe`) lists the
+  Premier League sports entry, open events, each market's question, outcomes, prices,
+  best bid/ask, fees and resolution text, and one order book. It stores nothing and
+  needs no database. The collector's parser and name table are written from its log.
+- Endpoint shapes are from Polymarket's public agent-skills notes (re-read 2026-12-13);
+  the probe tolerates both list and paged responses.
+- The cron-job.org "soren data" job had never run on its own (its history was empty);
+  Dan's schedule now shows every 3 hours from 00:00 Lagos time.
+
+## 2026-12-13 — Session 1, part 18: first market comparison (D-016)
+
+- D-022 merged; sync run 49147817985 (18:36 UTC) was fully healthy: 4 provisional
+  results used, first live forecast scored (Manchester City 3-3 Chelsea), 33 forecasts
+  written with no abstentions.
+- `market-compare` run 49156182847 finished in about one minute: 17 seasons, 6,220
+  matches, every name mapped, 0 score mismatches, 0 missing fixtures.
+- Result (as of 2026-12-13 19:55 UTC, backtest forecasts): the market beats every Soren
+  model on every yardstick, and the 95% intervals exclude zero. Against Pinnacle closing
+  (4,276 matches, 2014-15 to 2025-26) log loss is market 0.9524, Dixon-Coles 0.9713,
+  Elo 0.9727, baseline 1.0654. Dixon-Coles trails in 11 of 12 seasons (2019-20 level).
+- The fixed value rule (EV > 5% at Pinnacle's pre-round price) has mean CLV of -3.5%
+  (Dixon-Coles, t = -21.2) and -4.1% (Elo): the price moved away from the model. Flat
+  returns -1.8% to -3.5%, intervals include zero. No edge; D-021 stage 2 bar not met.
+- Meaning: Soren's own numbers are not a source of bets. Per Bankr's review, the likelier
+  edge is Polymarket prices lagging sharp bookmakers, which needs Polymarket prices.
+
 ## 2026-12-13 — Session 1, part 17: why results were missing; D-022 approved
 
 - Sync run 49144822706 (18:08 UTC) named the cause: FPL showed 7 played matches as

@@ -1,0 +1,23 @@
+# D-023 step 1: list what Polymarket publishes for Premier League matches (read-only,
+# public endpoints, no keys). Stores nothing; the log is read to write the collector.
+name: polymarket-probe
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv venv --allow-existing && uv pip install -e .
+      - name: Probe Polymarket (read-only)
+        run: uv run soren polymarket probe

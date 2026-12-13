@@ -7,7 +7,7 @@
 | football-data.co.uk CSVs | **Second results source — confirms scores (D-009)** | Public CSV, no key | Check site terms before commercial use (research use) | ✅ 2026-12-12 — 140 results, latest 6 Dec, 20 teams |
 | Football-Data.org v4 | Independent check of fixtures and scores | Token in `X-Auth-Token` header | Free tier (10 req/min per its site) | ⏸ Paused — browser safety warning at sign-up (D-009) |
 | Fantasy Premier League feed | **Current-season fixtures and results (D-011)** | Public, no key | Undocumented; re-check terms before commercial use | ✅ 2026-12-12 — 380 fixtures, 140 finished with scores |
-| Polymarket (Gamma/CLOB) | Optional market comparison, read-only | Public | — | Phase 7 |
+| Polymarket (Gamma/CLOB) | Market comparison, read-only (D-023) | Public | `POLYMARKET_DAILY_BUDGET` (500) | Probe built; collector next |
 
 ## OpenFootball
 - URL pattern: `https://raw.githubusercontent.com/openfootball/football.json/master/<season>/en.1.json`
