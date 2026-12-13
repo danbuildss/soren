@@ -54,6 +54,28 @@ def test_probe_finds_epl_series_events_and_best_prices():
     assert all(r.method == "GET" for r in seen)  # read-only
 
 
+def test_refused_price_history_is_logged_not_fatal():
+    seen, lines = [], []
+
+    def h(req):
+        if req.url.path == "/prices-history":
+            return httpx.Response(410)
+        return handler(seen)(req)
+
+    client = pm.make_client(Budget(pm.PROVIDER, 30), transport=httpx.MockTransport(h))
+    s = pm.probe(client, log=lines.append)
+    assert "history_points" not in s and s["match_events"] == 1
+    assert sum("refused" in x for x in lines) == 3
+
+
+def test_side_events_are_not_match_results():
+    assert pm.is_match_event({"title": "Hull City AFC vs. Tottenham Hotspur FC"})
+    for t in ("Hull City AFC vs. Tottenham Hotspur FC - More Markets",
+              "Coventry City FC vs. Aston Villa FC - First Team to Score",
+              "EPL: 2027 Champion"):
+        assert not pm.is_match_event({"title": t})
+
+
 def test_string_encoded_lists_are_parsed():
     assert pm._list('["Yes", "No"]') == ["Yes", "No"]
     assert pm._list("not json") == [] and pm._list(None) == []

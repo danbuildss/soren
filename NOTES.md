@@ -21,6 +21,14 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
   markets were not in the 40 listed, and matching "premier league" in sport names wrongly
   picked cricket's Indian Premier League. Probe 2 matches the sport code `epl` exactly,
   lists only single-match events, and tests reading past prices (`/prices-history`).
+- Probe 2 (run 49165995907, 21:3x UTC): the EPL sport code is `epl`, series 10188,
+  resolution source premierleague.com. 78 open events; each match has a result event
+  (slug like `epl-liv-tot-2026-12-19`, 3 markets) plus "- More Markets" and "- First
+  Team to Score" side events. Markets carry `sportsMarketType`, `gameStartTime`, and
+  fees `sports_fees_v3` (rate 0.05, taker only). Events carry Optic Odds fixture ids.
+  Rules say "first 90 minutes of regular play plus stoppage time". 230 closed match
+  events seen. `/prices-history` for a closed market answered HTTP 410 and stopped the
+  run. Probe 3 skips side events (" - " in the title) and logs refused history calls.
 - The cron-job.org "soren data" job had never run on its own (its history was empty);
   Dan's schedule now shows every 3 hours from 00:00 Lagos time.
 
