@@ -87,7 +87,9 @@ def get_settings() -> Settings:
             "api_football": _int_env("API_FOOTBALL_DAILY_BUDGET", 90),
             "football_data_org": _int_env("FOOTBALL_DATA_ORG_DAILY_BUDGET", 200),
             "openfootball": _int_env("OPENFOOTBALL_DAILY_BUDGET", 200),
-            "football_data_uk": _int_env("FOOTBALL_DATA_UK_DAILY_BUDGET", 20),
+            # 40: up to 8 confirmations a day (D-018) plus a one-off load of past
+            # seasons' odds (D-016, one file per season, skipped once stored).
+            "football_data_uk": _int_env("FOOTBALL_DATA_UK_DAILY_BUDGET", 40),
             "fpl": _int_env("FPL_DAILY_BUDGET", 100),
         },
         cache_dir=Path(os.environ.get("SOREN_CACHE_DIR", ROOT / "data" / "cache")),

@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-13 14:40 UTC_
+_Last updated: 2026-12-13 16:40 UTC_
 
 **Now:** Soren is live (Phase 3) and its backend is hardened (D-015). The second free
 results source, football-data.co.uk (D-009), is merged. Backups work. The first run
@@ -20,6 +20,11 @@ capped at $5 a day). D-016 (the market yardstick) still waits for Dan.
   backup weekly (D-020). Token expires 2027-03-13.
 - **Open:** 4 played matches have no final result from FPL, so nothing is scored yet and
   forecasts for new matches abstain. Diagnostics added to name them.
+
+## Bookmaker comparison (D-016): built, awaiting merge and first run
+- Loads 17 seasons of bookmaker odds and compares Soren's past forecasts with the market.
+- D-021 (paper positions for Dan's own Polymarket decisions) approved; roadmap in
+  `BUILD_PLAN.md`.
 
 ## Telegram bot (D-017, D-018, D-019): live
 - Commands, typed questions (AI with a number check and a $5/day cap), daily briefing.

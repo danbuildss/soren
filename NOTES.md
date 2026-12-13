@@ -5,6 +5,24 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-13 — Session 1, part 15: D-016 and D-021 approved; bookmaker comparison built
+
+- Dan approved D-016 and D-021 after reading Bankr's review, and turned on the morning
+  briefing (`TELEGRAM_ENABLED`). The roadmap is in `BUILD_PLAN.md` ("Market and signals
+  roadmap").
+- **Built:** odds import from football-data.co.uk (`soren ingest odds`; migration
+  `0005_market_odds`, append-only), and the comparison report (`soren report market`)
+  with a fixed-rule value check (CLV, flat-stake return). The `market-compare` workflow
+  runs both. 162 tests pass.
+- **Team names:** football-data.co.uk names for clubs not in 2026-27 were added from its
+  usual spelling. They are exact matches only, and the first run reports any name that
+  doesn't match.
+- **Budget:** football-data.co.uk raised from 20 to 40 requests a day. That covers 8
+  confirmation runs a day plus the one-off 17-season load.
+- Not yet known: which odds columns each season's file has. The run log will show it.
+
+---
+
 ## 2026-12-13 — Session 1, part 14: AI chat live; cron-job.org as the clock; 4 results waiting
 
 - **Bot:** Dan added `BANKR_LLM_KEY`. Poll run of 08:57 UTC: 2 messages, 1 command, 1 AI

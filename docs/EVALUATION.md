@@ -77,3 +77,27 @@ Soren abstains when the data is stale: the last FPL download is over 36 hours ol
 match that kicked off over 6 hours ago still has no result. Postponed matches are not
 scored until they are played. A corrected score adds a new resolution, never an edit.
 Results confirmed by one source only are labelled as such (D-009).
+
+## Soren vs the bookmaker market (D-016, approved 2026-12-13)
+
+- **Source:** football-data.co.uk season files, which carry bookmaker odds next to the
+  results. `soren ingest odds` stores, per finished match, whichever of these the file
+  has: Pinnacle closing, market-average closing, Pinnacle before the round, and
+  market average before the round (older files: `BbAv*`). Each past season is
+  downloaded once; the current season is refreshed on every run.
+- **Margin removed** with Shin's method (penaltyblog), stored next to the raw odds in
+  `soren.market_odds`, which is append-only. A row is stored only if the file's score
+  matches Soren's stored result. An unknown team name skips that season and is
+  reported, never guessed.
+- **Never a model input.** Odds only feed this comparison and, later, paper positions
+  (D-021).
+- **Report:** `soren report market` → `reports/market_en.1.md`. For each price source,
+  on the same matches:
+  - log loss, RPS, Brier and calibration for the market and each model;
+  - "model minus market" with a paired bootstrap interval;
+  - a season-by-season table.
+- **Value check:** one rule, fixed in advance. Back the outcome where the model's
+  expected value at Pinnacle's pre-round price is above 5%. The check measures
+  closing-line value against Pinnacle's closing price, and flat-stake return. It is
+  retrospective and indicative; the bar for a real edge is in D-021.
+- **Run it:** the `market-compare` workflow (manual).
