@@ -4,10 +4,13 @@ Free, no key, one CSV per league season, e.g.
   https://www.football-data.co.uk/mmz4281/2627/E0.csv   (E0 = Premier League)
 Long used in academic football-forecasting work. The CSV lists played matches only and
 is updated roughly weekly. Columns used: Date (dd/mm/yyyy), Time (UK), HomeTeam,
-AwayTeam, FTHG, FTAG, HTHG, HTAG. Betting-odds columns are ignored and never stored.
+AwayTeam, FTHG, FTAG, HTHG, HTAG.
 
-Role: CONFIRM results. Its rows become fixture observations only; it never changes a
+Role 1: CONFIRM results. Its rows become fixture observations only; it never changes a
 fixture's status, kickoff or score (FPL remains the source for those, D-011).
+Role 2 (D-016): bookmaker odds as an evaluation yardstick, see `ODDS_SOURCES`. Odds are
+never a model input. Which columns a file has differs by season, so each source is used
+only where its three columns are all present and valid.
 """
 
 from __future__ import annotations
@@ -32,6 +35,47 @@ PROVIDER = "football_data_uk"
 BASE_URL = "https://www.football-data.co.uk"
 REQUIRED = ("Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG")
 KEPT = ("Div", "Date", "Time", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "HTHG", "HTAG", "FTR")
+
+
+# source -> (timing, columns home/draw/away, fallback columns). "pre" prices are collected
+# by football-data.co.uk before the round (Friday afternoon for weekend matches); "closing"
+# prices are the last ones before kickoff.
+ODDS_SOURCES: dict[str, tuple[str, tuple[str, str, str], tuple[str, str, str] | None]] = {
+    "pinnacle_closing": ("closing", ("PSCH", "PSCD", "PSCA"), None),
+    "average_closing": ("closing", ("AvgCH", "AvgCD", "AvgCA"), None),
+    "pinnacle_pre": ("pre", ("PSH", "PSD", "PSA"), None),
+    "average_pre": ("pre", ("AvgH", "AvgD", "AvgA"), ("BbAvH", "BbAvD", "BbAvA")),
+}
+
+
+def _price(value: str | None) -> float | None:
+    try:
+        v = float((value or "").strip())
+    except ValueError:
+        return None
+    return v if 1.0 < v < 1000 else None
+
+
+def row_odds(row: dict) -> dict[str, tuple[str, tuple[float, float, float]]]:
+    """{source: (timing, (home, draw, away) decimal odds)} for every complete source."""
+    out = {}
+    for source, (timing, cols, fallback) in ODDS_SOURCES.items():
+        for c in (cols, fallback):
+            if c is None:
+                continue
+            prices = tuple(_price(row.get(k)) for k in c)
+            if all(p is not None for p in prices):
+                out[source] = (timing, prices)
+                break
+    return out
+
+
+def odds_columns(rows: list[dict]) -> list[str]:
+    """Every odds column used by ODDS_SOURCES that this file has (for the snapshot)."""
+    if not rows:
+        return []
+    wanted = [k for _, cols, fb in ODDS_SOURCES.values() for c in (cols, fb) if c for k in c]
+    return [k for k in wanted if k in rows[0]]
 
 
 def season_path(season: str, division: str = "E0") -> str:

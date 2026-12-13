@@ -64,7 +64,10 @@
 - [x] Study the reference projects from the brief (`docs/REFERENCES.md`)
 - [x] Code-level research of the Tier 1–4 references (`research/`, `BUILD_PLAN.md`)
 - [x] **(Dan)** Decide D-017 (Telegram MVP) and D-018 (sync every 3 hours): approved
-- [ ] **(Dan)** Decide D-016 (betting odds as an evaluation yardstick only)
+- [x] **(Dan)** Decide D-016 (betting odds as an evaluation yardstick only): approved
+- [x] **(Dan)** D-021 (decision support for Dan's own Polymarket positions, paper first): approved
+- [x] Build the bookmaker comparison (odds import + report + workflow)
+- [ ] **(Dan)** Run `db-migrate` (0005) and `market-compare`; read the result
 - [ ] Optional: map older seasons' football-data.co.uk names to confirm 17 seasons of history
 
 ## Phase 4 — Research agents

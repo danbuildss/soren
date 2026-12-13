@@ -12,6 +12,8 @@
     soren health --competition en.1
     soren backup export --out DIR | verify DIR | restore DIR --database-url ADMIN_URL
     soren backtest run --competition en.1 [--from 2014-15] [--to 2025-26] [--store]
+    soren ingest odds --competition en.1 [--from 2010-11] [--to 2026-27]
+    soren report market --competition en.1
     soren telegram poll [--listen SECONDS] | briefing --competition en.1
     soren status
 """
@@ -160,6 +162,50 @@ def cmd_ingest_confirm(args) -> int:
         except JobAlreadyRunningError as e:
             print(f"skipped: {e}")
             return 3
+    return 0
+
+
+def cmd_ingest_odds(args) -> int:
+    from soren.db.connection import connect
+    from soren.db.repository import record_request
+    from soren.identity import TeamRegistry
+    from soren.jobs.ingest_odds import ingest_odds
+    from soren.jobs.runs import job_run
+    from soren.providers import football_data_uk as fduk
+    from soren.providers import openfootball as of
+
+    comp = get_competition(args.competition)
+    registry = TeamRegistry.load(comp.code)
+    seasons = of.seasons_between(args.from_season or comp.history_from,
+                                 args.to_season or current_season())
+    url = get_settings().require_db()
+    with connect(url, autocommit=True) as runs_conn, connect(url) as conn:
+        try:
+            with job_run(runs_conn, f"ingest_odds:{comp.code}", trigger=args.trigger,
+                         params={"seasons": seasons}) as run:
+                client = fduk.make_client(
+                    _budget(fduk.PROVIDER, runs_conn),
+                    on_request=lambda r: record_request(runs_conn, run.id, r))
+                ingest_odds(conn, client, comp, registry, seasons, current_season(),
+                            summary=run.summary)
+        except JobAlreadyRunningError as e:
+            print(f"skipped: {e}")
+            return 3
+    return 0
+
+
+def cmd_report_market(args) -> int:
+    from soren.db.connection import connect
+    from soren.evaluation.market import load, render
+
+    comp = get_competition(args.competition)
+    with connect(get_settings().require_db()) as conn:
+        md = render(*load(conn, comp.code), comp.code)
+    out = Path(args.out or ROOT / "reports" / f"market_{comp.code}.md")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(md)
+    print(md)
+    print(f"written to {out}")
     return 0
 
 
@@ -501,7 +547,18 @@ def build_parser() -> argparse.ArgumentParser:
     cf.add_argument("--trigger", default="cli", choices=["cli", "manual", "schedule"])
     cf.set_defaults(fn=cmd_ingest_confirm)
 
+    od = ing.add_parser("odds", help="bookmaker odds as an evaluation yardstick (D-016)")
+    od.add_argument("--competition", default="en.1")
+    od.add_argument("--from", dest="from_season")
+    od.add_argument("--to", dest="to_season")
+    od.add_argument("--trigger", default="cli")
+    od.set_defaults(fn=cmd_ingest_odds)
+
     rep = sub.add_parser("report").add_subparsers(dest="sub", required=True)
+    mr = rep.add_parser("market", help="Soren vs the bookmaker market (D-016)")
+    mr.add_argument("--competition", default="en.1")
+    mr.add_argument("--out")
+    mr.set_defaults(fn=cmd_report_market)
     c = rep.add_parser("coverage", help="write the dataset coverage report")
     c.add_argument("--competition", default="en.1")
     c.add_argument("--out")

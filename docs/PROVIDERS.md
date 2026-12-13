@@ -69,7 +69,7 @@ Sources consulted (third-party descriptions; treat as leads, not facts):
 - URL pattern: `https://www.football-data.co.uk/mmz4281/<yyYY>/E0.csv`, for example
   `2627` for 2026-27. It redirects to the bare domain, over HTTPS.
 - Lists played matches only, updated about weekly. Soren downloads it in every
-  `sync-current` run (2 requests a day; budget 20 a day).
+  `sync-current` run (up to 8 requests a day; budget 40 a day, which also covers the one-off load of past seasons' odds, D-016).
 - Stored: Date, Time, teams, full-time and half-time goals. Betting-odds columns are
   never stored.
 - Rows become `fixture_observations` only. Fixtures, kickoffs and scores always come from

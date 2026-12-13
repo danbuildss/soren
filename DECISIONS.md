@@ -152,7 +152,9 @@ Dan's rule: the backend must be solid before a front end or Telegram bot. Scope:
 Exit check: Matchday 16 (19–21 Dec) runs unattended, with no missed forecasts.
 
 ## D-016 — Betting-market odds as an evaluation yardstick only
-Status: Proposed (2026-12-12)
+Status: **Approved by Dan (2026-12-13, in chat):** "approve D-016 and D-021". Under
+D-021, market prices are also used in stage 2 to compare with Soren's forecasts (paper
+positions); they are still never a model input.
 Every reference project measures itself against the betting market's closing odds,
 which are the strongest public forecast (see `docs/REFERENCES.md`). football-data.co.uk
 already includes them in the free file we download, but Soren currently drops them.
@@ -228,3 +230,31 @@ manual runs happened. The cause is not visible from here.
   groups stop two copies of a job running at once.
 - If the token expires or leaks: revoke it in GitHub (Settings → Developer settings →
   Personal access tokens) and make a new one.
+
+## D-021 — Purpose: decision support for Dan's own Polymarket positions (paper first)
+Status: **Approved by Dan (2026-12-13, in chat):** "approve D-016 and D-021". Dan stated the goal in chat: Soren's research should
+tell him which positions to take on Polymarket, week in, week out, starting with the
+Premier League, and every call should be marked right or wrong so the system learns.
+This changes the brief's "not a tipster" line, so it needs Dan's explicit approval.
+Proposal, in stages; each stage starts only when the one before has passed:
+1. **Measure (needs D-016):** store market prices read-only (bookmaker closing odds from
+   football-data.co.uk; Polymarket match prices when they exist), and score Soren
+   against them. No suggestions yet.
+2. **Paper signals:** before kickoff, record where Soren's probability differs from the
+   market price by more than a set margin, as a timestamped, append-only "paper
+   position" with the price at that moment. Every one is scored after the match, wins
+   and losses alike, in `/performance` and a report. Nothing is staked.
+3. **Live signals for Dan:** only if the paper record shows an edge over at least a
+   pre-set number of signals (to be fixed before stage 2 starts, e.g. 200), with a
+   confidence interval that excludes zero after costs. Proposed bar (from Bankr's
+   review, 2026-12-13): mean closing-line value above zero with t ≥ 2.5 over 200–300
+   paper positions, log loss better than the market's on the same matches (paired
+   test) and a calibrated reliability plot. Profit alone does not count. The exact
+   rule, threshold, stake and count are written and versioned before stage 2 starts. Then the bot shows the signal,
+   the price, Soren's estimate and the paper record. **Dan places any bet himself.**
+- Never built (brief, unchanged): automatic betting, wallet access, deposits, keys to
+  any betting or trading account.
+- The AI reads news and explains (Phase 4); the probabilities come from the statistical
+  models. News can only change a number through a tested model input.
+- As of 2026-12-12 the backtest shows Soren clearly better than the baseline, but it has
+  not been compared with market prices; simple models usually trail closing odds.

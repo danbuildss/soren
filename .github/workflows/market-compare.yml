@@ -1,0 +1,37 @@
+# D-016: load bookmaker odds from football-data.co.uk (past seasons once, the current
+# season each run) and compare Soren's backtest forecasts with the market. Manual only.
+name: market-compare
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: market-compare
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUNBUFFERED: "1"
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv venv --allow-existing && uv pip install -e '.[models]'
+      - name: Load bookmaker odds (football-data.co.uk)
+        run: uv run soren ingest odds --competition en.1 --trigger manual
+      - name: Soren vs the market report
+        if: ${{ !cancelled() }}
+        run: uv run soren report market --competition en.1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: market-report
+          path: reports/market_en.1.md
+          if-no-files-found: ignore

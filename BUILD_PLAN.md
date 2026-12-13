@@ -80,3 +80,28 @@ afterwards).
 - Undocumented SportyBet APIs.
 - Paid APIs (D-010).
 - Copying AGPL or unlicensed code (see `research/LICENSE_REVIEW.md`).
+
+
+## Market and signals roadmap (D-016, D-021 approved 2026-12-13)
+
+_Written 2026-12-13 after Bankr's review of the plan. Each step still needs its own
+check; rules for paper positions are fixed in writing before they start._
+
+Main finding to test first: simple results-only models rarely beat a sharp bookmaker's
+closing price on the Premier League. Any edge is more likely where Polymarket lags the
+sharp books (line-ups, late injury news, thin markets) than in the model itself.
+
+| Week (from) | Build | Done when |
+|---|---|---|
+| Now | FPL "4 results missing" fixed; morning briefing on | Live matches scored |
+| 14 Dec | **Market yardstick (D-016):** historical bookmaker odds (Pinnacle closing where the file has it, otherwise market average), margin removed; Soren vs market on 17 seasons (log loss, RPS, calibration, paired bootstrap) | Report says how far Soren is from the market |
+| 14 Dec | FPL injury fields (status, chance of playing) stored each run | Stored with time seen |
+| 19–21 Dec | Matchday 16 unattended (Phase 3 exit, D-014) | Every match forecast before kickoff and scored |
+| 21 Dec | **Polymarket collector (read-only):** discover EPL markets, link to fixtures by an explicit name table, store best bid/ask and depth at T-24h, after line-ups, T-5 min, kickoff; alert on unlinked markets; record each market's resolution rule | Snapshots stored for a full matchday |
+| 28 Dec | **Paper positions v1:** written rule (threshold, stake, target count), versioned; append-only ledger; scoring with closing-line value against Polymarket and the bookmaker close | Dan approves the written rule; counter starts |
+| Jan wk 1 | **Bot rebuild:** understand → check → fetch → write → verify (LLM picks one request from a fixed list; code fetches; number check). Pre-match notes; Monday report | Tests pass; no free-form AI numbers |
+| Jan wk 2 | Second forecast after line-ups; player-absence backtest | Backtest report |
+| Jan wk 3 | News fact extractor: facts with source link and exact quote (rejected if the quote is not in the source); records whether the price had already moved | Facts stored with quotes |
+| Later | Friends on the allowlist (read-only); other leagues (Champions League) only after the EPL record is proven; a paid feed only after the stage-3 bar is passed and after checking the rules where Dan lives | Separate decisions |
+
+Never built (unchanged): automatic betting, wallet or exchange keys, deposits.
