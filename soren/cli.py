@@ -533,10 +533,17 @@ def _telegram(args, job: str, work) -> int:
 
 
 def cmd_telegram_poll(args) -> int:
-    from soren.telegram.bot import poll
+    from soren.telegram.bot import poll, send_alerts
+    from soren.telegram.settings import bot_settings
 
-    return _telegram(args, "telegram_poll",
-                     lambda api, ctx: poll(api, ctx, listen_seconds=args.listen))
+    def work(api, ctx):
+        out = poll(api, ctx, listen_seconds=args.listen)
+        if bot_settings().briefings_enabled:   # D-025: pre-match notes and verdicts
+            ctx._data = None
+            out["alerts"] = send_alerts(api, ctx, datetime.now(UTC))
+        return out
+
+    return _telegram(args, "telegram_poll", work)
 
 
 def cmd_telegram_briefing(args) -> int:

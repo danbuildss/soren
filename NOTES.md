@@ -5,6 +5,21 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-14 — Session 1, part 23: Soren's identity and new messages (D-025)
+
+- Dan sent screenshots of the morning message and said it looked unorganized; he asked
+  for a clear, detailed, agent-like Soren with an identity. Proposed D-025 with a mock-up;
+  Dan approved it ("approve D-025").
+- Built: `soren/telegram/look.py` (identity, layouts). The briefing, /today and /match
+  now show one headline view (Dixon-Coles, the most accurate model in the backtest),
+  expected goals, how far the models agree, the other models on one line, and the latest
+  Polymarket price when collected. Results are marked ✅/❌; /record shows the running
+  record. New: a pre-match note about 1 hour before kick-off and a verdict after each
+  result, once per match (migration 0008). Messages are Telegram HTML; long ones are
+  split at blank lines. The AI prompt now speaks as Soren; numbers still come only from
+  data.
+- Next: Dan merges, runs db-migrate (0008, and 0007 if not yet done).
+
 ## 2026-12-14 — Session 1, part 22: the data timer works; a budget clash fixed
 
 - cron-job.org's "soren data" timer fired on its own at 23:00 UTC 13 Dec, then 02:00,

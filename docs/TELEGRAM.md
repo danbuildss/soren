@@ -18,8 +18,9 @@ and can never change a forecast, a result or a score.
 
 | Command | Answer |
 |---|---|
-| `/today` | The next match day: each model's home / draw / away chances, and Dixon-Coles' expected goals, over 2.5 goals and both-teams-score chances |
+| `/today` | The next match day: Soren's view (the headline model, Dixon-Coles), expected goals and goal markets, how far the models agree, the other models on one line, and the latest Polymarket price when collected (D-025) |
 | `/match <team>` | That team's next match and last result |
+| `/record` | How often Soren's favourite has won in live matches, and the last 10 calls (D-025) |
 | `/performance` | Accuracy of the live forecasts so far (RPS, Brier, log loss) |
 | `/status` | The health check, in plain words |
 | `/sources` | Where the data comes from, and how many results two sources confirm |
@@ -69,9 +70,17 @@ service** (`https://llm.bankr.bot`) when the `BANKR_LLM_KEY` secret is set.
   was handled. Run logs show counts only.
 - **Daily briefing:** sent by `sync-current` (every 3 hours, D-018) on its first run after
   06:00 UTC, once per day per allowed user. The database refuses a second one.
-  - It lists today's matches with each model's chances, and yesterday's results.
+  - It lists today's matches (layout above) and yesterday's results, each marked ✅ or
+    ❌ for whether Soren's favourite won, and the running record (D-025).
   - On a day with nothing to report it is skipped.
   - Briefings are on only when the repository variable `TELEGRAM_ENABLED` is `1`.
+- **Pre-match note and verdict (D-025):** the 10-minute `telegram-poll` run sends a note
+  about 1 hour before each kick-off and a verdict after each result is recorded (within
+  6 hours of it), once per user and match (enforced by the database, migration 0008).
+  Same `TELEGRAM_ENABLED` switch.
+- **Identity (D-025):** Soren speaks as a calm, honest analyst: numbers first, says how
+  sure the models are, admits misses, never tips. Messages use Telegram HTML; every name
+  and AI sentence is escaped. The AI only words answers; numbers still come from data.
   - Telegram only lets a bot message someone who has messaged it first, so send `/start`
     once.
 - **Health:** once the bot has run, `soren health` fails if it has not polled successfully

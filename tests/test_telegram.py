@@ -10,7 +10,7 @@ from soren.errors import ConfigError
 from soren.live.resolve import resolve
 from soren.ops.health import run_health
 from soren.reports.live import gather
-from soren.telegram import content
+from soren.telegram import content, look
 from soren.telegram.api import TelegramAPI, TelegramError
 from soren.telegram.bot import Context, poll, send_briefings
 from soren.telegram.chat import ungrounded_numbers
@@ -155,8 +155,9 @@ def test_commands_answer_owner_from_stored_forecasts(aconn, world):
     today, match, perf, status = (t for _, t in tg.sent)
     fc = aconn.execute("select p_home from soren.forecasts where fixture_id=%s and "
                        "model_version_id like 'elo%%'", (world.f1,)).fetchone()
-    assert "Team-A v Team-B" in today and f"home {fc['p_home'] * 100:.0f}%" in today
-    assert content.DISCLAIMER in today and "Team-A v Team-B" in match
+    # D-025 layout: one headline view; the other models on one line ("Elo 44/..")
+    assert "Team-A v Team-B" in today and f"Elo {fc['p_home'] * 100:.0f}/" in today
+    assert look.FOOTER in today and "Team-A v Team-B" in match
     assert "No live forecast has been scored yet" in perf
     assert "PROBLEM" in status   # jobs never ran in this test database
     # nothing about the message text is stored
@@ -216,7 +217,7 @@ def test_ai_answer_is_sent_only_when_its_numbers_are_in_the_facts(aconn, world):
     poll(tg.api(), ctx_for(aconn, s, llm_reply(f"Elo gives Team-A {real} at home.",
                                                calls=calls)))
     assert tg.sent[-1][1].startswith(f"Elo gives Team-A {real} at home.")
-    assert content.DISCLAIMER in tg.sent[-1][1]
+    assert look.FOOTER in tg.sent[-1][1]
     # what was sent to the AI: facts from the database and the question, nothing else
     assert calls[0]["model"] == "claude-haiku-5-5" and "tools" not in calls[0]
     assert "Team-A v Team-B" in calls[0]["system"]
@@ -278,8 +279,9 @@ def test_briefing_once_per_day_with_results(aconn, world):
     assert send_briefings(tg.api(), ctx, at.replace(hour=5))["skipped"] == "too_early"
     assert send_briefings(tg.api(), ctx, at)["sent"] == 2
     text = tg.sent[0][1]
-    assert "Today's matches" in text and "Team-A v Team-B" in text
-    assert "Yesterday's results" in text and "Team-E 2-1 Team-F" in text
+    assert "<b>TODAY · " in text and "Team-A v Team-B" in text
+    assert "<b>YESTERDAY · " in text and "Team-E 2-1 Team-F" in text
+    assert "Soren's favourite won" in text
     assert send_briefings(tg.api(), ctx, at + timedelta(hours=3))["already"] == 2
     assert len(tg.sent) == 2
     # a quiet day sends nothing
@@ -332,3 +334,73 @@ def test_undelivered_reply_fails_the_run_with_telegrams_reason(aconn, world):
     assert out["send_errors"] == ["telegram api: sendMessage refused (HTTP 403): "
                                   "Forbidden: bot was blocked"]
     assert "Team-A" not in str(out) and "SECRET" not in str(out)
+
+
+# ------------------------------------------------------------------ D-025 look and alerts
+
+
+def _row(p, fam, **kw):
+    return {"family": fam, "abstained": False, "p_home": p[0], "p_draw": p[1],
+            "p_away": p[2], "markets": kw.get("markets"), "p_actual": kw.get("p_actual")}
+
+
+def test_match_card_escapes_names_and_shows_market_as_measurement():
+    fx = {"id": 7, "home": "Brighton & Hove Albion", "away": "Spurs <b>",
+          "kickoff_utc": datetime(2026, 12, 14, 20, tzinfo=UTC)}
+    by = {"dixon-coles": _row((0.51, 0.29, 0.20), "dixon-coles",
+                              markets={"exp_goals": [1.5, 0.8], "over_2_5": 0.41,
+                                       "btts": 0.45}),
+          "elo": _row((0.47, 0.28, 0.26), "elo"),
+          "league-frequency": _row((0.42, 0.26, 0.32), "league-frequency")}
+    d = {"polymarket": {7: {"home": 0.205, "draw": 0.265, "away": 0.535,
+                            "seen_at": datetime(2026, 12, 14, 17, tzinfo=UTC)}}}
+    text = "\n".join(look.match_card(fx, by, d, "Europe/London"))
+    assert "Brighton &amp; Hove Albion" in text and "Spurs &lt;b&gt;" in text
+    assert "<b>51%</b>" in text and "Expected goals 1.5 – 0.8" in text
+    assert "Models disagree on Spurs &lt;b&gt;: 20% to 32%" in text
+    assert "Elo 47/28/26" in text and "Baseline 42/26/32" in text
+    assert "Polymarket (Mon 17:00 UK)" in text and "<b>54%</b>" in text
+    assert "differ by up to 34 points" in text and "more accurate than Soren" in text
+    for bad in ("bet on", "value", "back "):   # no tips (D-025)
+        assert bad not in text.lower()
+
+
+def test_long_messages_are_split_at_blank_lines():
+    from soren.telegram.api import split
+
+    blocks = [f"<b>block {i}</b>\n" + "x" * 900 for i in range(10)]
+    parts = split("\n\n".join(blocks))
+    assert len(parts) > 1 and all(len(p) <= 4000 for p in parts)
+    assert all(p.count("<b>") == p.count("</b>") for p in parts)
+    assert "\n\n".join(parts) == "\n\n".join(blocks)
+
+
+@pytest.mark.db
+def test_prematch_note_and_verdict_are_sent_once(aconn, world):
+    from soren.telegram.bot import send_alerts
+
+    played = world.fixture(world.teams[4], world.teams[5], world.now + timedelta(hours=3))
+    live(aconn)
+    tg = FakeTelegram()
+    ctx = ctx_for(aconn)
+    out = send_alerts(tg.api(), ctx, world.now + timedelta(hours=3) - timedelta(minutes=70))
+    assert out["prematch"] == 1 and out["verdict"] == 0
+    assert "Kick-off in about 70 minutes" in tg.sent[0][1]
+    assert "Team news and line-ups are not in Soren's numbers" in tg.sent[0][1]
+    ctx._data = None
+    assert send_alerts(tg.api(), ctx, world.now + timedelta(hours=2, minutes=55))[
+        "prematch"] == 0                                   # once per match
+    world.finish(played, 2, 1)
+    resolve(aconn, "en.1", log=lambda s: None)
+    ctx._data = None
+    out = send_alerts(tg.api(), ctx, world.now + timedelta(hours=5))
+    assert out["verdict"] == 1
+    v = tg.sent[-1][1]
+    assert "Full time" in v and "Team-E 2-1 Team-F" in v and ("✅" in v or "❌" in v)
+    ctx._data = None
+    assert send_alerts(tg.api(), ctx, world.now + timedelta(hours=5, minutes=10))[
+        "verdict"] == 0
+    rows = aconn.execute("select kind, fixture_id from soren.telegram_sent "
+                         "order by id").fetchall()
+    assert [(r["kind"], r["fixture_id"]) for r in rows] == [("prematch", played),
+                                                            ("verdict", played)]
