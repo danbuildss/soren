@@ -286,7 +286,7 @@ def cmd_polymarket_backfill(args) -> int:
                     max_attempts=3,
                     on_request=lambda r: record_request(runs_conn, run.id, r))
                 backfill(conn, client, comp, registry, max_matches=args.max_matches,
-                         summary=run.summary)
+                         max_minutes=args.max_minutes, summary=run.summary)
         except JobAlreadyRunningError as e:
             print(f"skipped: {e}")
             return 3
@@ -685,6 +685,8 @@ def build_parser() -> argparse.ArgumentParser:
     pb = pm.add_parser("backfill", help="read back past Polymarket match prices (D-024)")
     pb.add_argument("--competition", default="en.1")
     pb.add_argument("--max-matches", type=int, default=None)
+    pb.add_argument("--max-minutes", type=float, default=None,
+                    help="stop cleanly between matches after this many minutes")
     pb.add_argument("--trigger", default="cli", choices=["schedule", "manual", "cli", "test"])
     pb.set_defaults(fn=cmd_polymarket_backfill)
 

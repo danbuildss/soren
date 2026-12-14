@@ -17,6 +17,7 @@ budget) is continued by simply running it again.
 from __future__ import annotations
 
 import hashlib
+import time
 from collections.abc import Callable
 from datetime import timedelta
 
@@ -72,7 +73,11 @@ def _store_markets(conn, fx_id: int, markets: list[pm.LinkedMarket], snap: int) 
 
 def backfill(conn: psycopg.Connection, client: ProviderClient, comp: Competition,
              registry: TeamRegistry, *, max_matches: int | None = None,
+             max_minutes: float | None = None, clock: Callable[[], float] = time.monotonic,
              summary: dict | None = None, log: Callable[[str], None] = print) -> dict:
+    """max_minutes: stop cleanly between matches after this long (run 49259988987 was cut
+    off by the workflow's 45-minute step limit and printed nothing)."""
+    deadline = clock() + max_minutes * 60 if max_minutes else None
     summary = summary if summary is not None else {}
     summary.update(closed_events=0, match_events=0, linked=0, skipped={}, unknown_names=[],
                    points_stored=0, points_without_price=0, matches_done=0,
@@ -130,17 +135,26 @@ def backfill(conn: psycopg.Connection, client: ProviderClient, comp: Competition
                 work.append((fx, rows, start))
 
     try:
-        _read_prices(conn, client, work, max_matches, summary, log)
+        _report_links(summary, registry, work, log)
+        _read_prices(conn, client, work, max_matches, summary, log, deadline, clock)
     except ProviderError as err:
         if err.kind != "budget_exhausted":
             raise
         log(f"request budget reached: {err}; run again tomorrow to continue")
-    _report(summary, registry, log)
+    _report(summary, log)
     return summary
 
 
-def _read_prices(conn, client, work, max_matches, summary, log) -> None:
-    for fx, rows, start in work:
+def _read_prices(conn, client, work, max_matches, summary, log, deadline=None,
+                 clock=time.monotonic) -> None:
+    for n, (fx, rows, start) in enumerate(work, 1):
+        if deadline is not None and clock() >= deadline:
+            log(f"time limit reached after {summary['matches_done']} matches read this run; "
+                "run again to continue")
+            break
+        if n % 25 == 0:
+            log(f"... {n}/{len(work)} linked matches checked, {summary['points_stored']} "
+                "prices stored so far")
         if max_matches is not None and summary["matches_done"] >= max_matches:
             log(f"stopped after {max_matches} matches (--max-matches); run again to continue")
             break
@@ -185,17 +199,24 @@ def _read_prices(conn, client, work, max_matches, summary, log) -> None:
         summary["matches_done"] += asked
 
 
-def _report(summary: dict, registry: TeamRegistry, log: Callable[[str], None]) -> None:
+def _report_links(summary: dict, registry: TeamRegistry, work: list,
+                  log: Callable[[str], None]) -> None:
+    """Printed before prices are read, so it survives a run that is cut off."""
+    log(f"closed events: {summary['closed_events']}, single matches: "
+        f"{summary['match_events']}, linked: {summary['linked']}")
     for kind, items in summary["skipped"].items():
         log(f"skipped ({kind}): {len(items)}")
         for item in items[:40]:
             log(f"  - {item}")
-    names = sorted({n for t in summary["unknown_names"] for n in t.split(" vs. ")
+    names = sorted({n.strip() for t in summary["unknown_names"] for n in t.split(" vs. ")
                     if _unknown(registry, n)})
     summary["unknown_name_list"] = names
     if names:
         log("team names not in the alias table (add to config/teams, never guess): "
             + "; ".join(names))
+
+
+def _report(summary: dict, log: Callable[[str], None]) -> None:
     log(f"polymarket history: {summary['closed_events']} closed events, "
         f"{summary['match_events']} single matches, {summary['linked']} linked, "
         f"{summary['points_stored']} prices stored this run "

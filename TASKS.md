@@ -72,7 +72,7 @@
 - [x] **(Dan)** Rerun `market-compare`; read the result (market better; no edge)
 - [x] Find why 12 Dec results were missing (FPL stuck on provisional)
 - [x] D-022 approved: use provisional full-time scores after 6 hours, flagged
-- [ ] **(Dan)** Check the cron-job.org "soren data" timer (has not fired since 14:32 UTC)
+- [x] **(Dan)** Check the cron-job.org "soren data" timer (has not fired since 14:32 UTC)
 - [ ] Optional: map older seasons' football-data.co.uk names to confirm 17 seasons of history
 
 ## Phase 4 — Research agents
@@ -115,8 +115,8 @@
 - [ ] Polymarket vs Pinnacle report (after Matchday 16 closing prices)
 - [x] **(Dan)** Decide D-024 (read back past Polymarket prices): approved
 - [x] Past-price reader and Polymarket vs bookmakers report (D-024)
-- [ ] **(Dan)** db-migrate (0007), then run `polymarket-history`
+- [x] **(Dan)** db-migrate (0007), then run `polymarket-history`
 - [ ] Add any team names the first `polymarket-history` run could not map; run it again
 - [x] **(Dan)** Decide D-025 (Soren's identity, clearer briefing, pre-match notes, verdicts): approved
 - [x] Build D-025
-- [ ] **(Dan)** db-migrate (0008)
+- [x] **(Dan)** db-migrate (0008)
