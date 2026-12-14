@@ -81,11 +81,8 @@ def backfill(conn: psycopg.Connection, client: ProviderClient, comp: Competition
     def skip(kind: str, detail: str) -> None:
         summary["skipped"].setdefault(kind, []).append(detail)
 
-    pages = pm.fetch_closed_events(client)
+    pages = pm.fetch_closed_events(client, log=log)
     work: list[tuple[dict, list[dict], object]] = []
-    if len(pages) == pm.CLOSED_MAX_PAGES and len(pages[-1][1]) == pm.PAGE:
-        log(f"warning: more than {pm.CLOSED_MAX_PAGES * pm.PAGE} closed events; the newest "
-            "were not read this run")
     for page_no, (resp, events) in enumerate(pages):
         summary["closed_events"] += len(events)
         matches = [e for e in events if pm.is_match_event(e)]

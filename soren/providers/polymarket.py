@@ -377,19 +377,55 @@ HISTORY_POINTS = (("t24h", 86400), ("t3h", 10800), ("t1h", 3600), ("close", 60))
 CLOSED_MAX_PAGES = 60  # up to 6,000 closed events (match and side events together)
 
 
+def _items(body) -> list[dict]:
+    items = body.get("events", body.get("data")) if isinstance(body, dict) else body
+    if not isinstance(items, list):
+        raise ProviderError(PROVIDER, "parse", "events: expected a list")
+    return [e for e in items if isinstance(e, dict)]
+
+
 def fetch_closed_events(client: ProviderClient, *, max_pages: int = CLOSED_MAX_PAGES,
+                        log: Callable[[str], None] = print,
                         ) -> list[tuple[Response, list[dict]]]:
-    """All closed EPL events, oldest first, one (response, events) pair per page."""
-    pages = []
+    """All closed EPL events, oldest first, one (response, events) pair per page.
+
+    Uses Gamma's cursor ("keyset") listing, `/events/keyset` with `after_cursor` and
+    `next_cursor`, because the plain `/events` listing refused a deep `offset` with HTTP
+    422 (run 49255636782, 2026-12-14). If the cursor listing is refused, falls back to
+    `/events` with `offset` and keeps whatever pages it read before a refusal."""
+    params = {"series_id": EPL_SERIES, "closed": "true", "order": "startTime",
+              "ascending": "true", "limit": PAGE}
+    pages: list[tuple[Response, list[dict]]] = []
+    seen: set = set()
+    cursor = None
+    try:
+        for _ in range(max_pages):
+            resp = client.get(f"{GAMMA}/events/keyset",
+                              params={**params, **({"after_cursor": cursor} if cursor else {})})
+            body = resp.json()
+            items = [e for e in _items(body) if e.get("id") not in seen]
+            seen |= {e.get("id") for e in items}
+            pages.append((resp, items))
+            cursor = body.get("next_cursor") if isinstance(body, dict) else None
+            if not cursor or not items:
+                return pages
+        log(f"warning: stopped after {max_pages} pages of closed events")
+        return pages
+    except ProviderError as err:
+        if err.kind not in ("http", "parse") or pages:
+            raise
+        log(f"cursor listing refused ({err}); using the offset listing instead")
     for page in range(max_pages):
-        resp = client.get(f"{GAMMA}/events", params={
-            "series_id": EPL_SERIES, "closed": "true", "order": "startTime",
-            "ascending": "true", "limit": PAGE, "offset": page * PAGE})
-        body = resp.json()
-        items = body.get("data", body.get("events")) if isinstance(body, dict) else body
-        if not isinstance(items, list):
-            raise ProviderError(PROVIDER, "parse", "events: expected a list")
-        pages.append((resp, [e for e in items if isinstance(e, dict)]))
+        try:
+            resp = client.get(f"{GAMMA}/events", params={**params, "offset": page * PAGE})
+        except ProviderError as err:
+            if err.kind != "http" or not pages:
+                raise
+            log(f"offset listing refused at offset {page * PAGE} ({err}); "
+                f"continuing with the {len(pages)} pages read")
+            break
+        items = _items(resp.json())
+        pages.append((resp, items))
         if len(items) < PAGE:
             break
     return pages
