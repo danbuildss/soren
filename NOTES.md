@@ -5,6 +5,28 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-13 — Session 1, part 21: past Polymarket prices (D-024)
+
+- Probe 4 (run 49168278924, 21:47 UTC) was green: the Data API v2 returns past prices
+  for closed EPL match markets back to 15 Aug 2025 (Liverpool v Bournemouth). Points are
+  1 minute apart for the last week, 5 minutes for older weeks, 3 hours for last season.
+  `as_of` returns the last point before that time; a range can end on the settled 1 or 0.
+  Old titles have no "FC". Dan approved D-024 ("approve D-024").
+- Built: migration 0007 (`polymarket_history`, append-only; a stored price must be from
+  before the listed start), `soren polymarket backfill` (all closed EPL events, oldest
+  first; prices 24 h, 3 h, 1 h and 60 s before the start; resumable; own budget of 8,000
+  requests a day), `soren report polymarket` and the manual `polymarket-history`
+  workflow.
+- Safety rules in the code: a match is used only if Soren's fixture finished, kickoff
+  times agree within 15 minutes and Polymarket's settlement agrees with Soren's result.
+  A price is used only if its whole time bucket ended before the start, so a 3-hour point
+  that covers kickoff is stored as "no price" with the reason, never used.
+- Names: the six short names seen in probe 4 were added (Liverpool, Bournemouth, Aston
+  Villa, Newcastle, Brighton, Fulham). The first run lists every other name it cannot
+  map; those are added after the run, from what it printed, never guessed.
+- Next: Dan merges, runs db-migrate (0007), runs `polymarket-history`. Then I add the
+  names it lists and he runs it once more.
+
 ## 2026-12-13 — Session 1, part 20: Polymarket collector (D-023)
 
 - Probe 3 (run 49166408527, ~21:33 UTC) was green: 11 open match events (Hull v Spurs

@@ -12,6 +12,8 @@
 # every unmapped name instead of guessing.
 # polymarket aliases: team names in Polymarket's EPL match events (Gamma API `teams` and
 # titles), observed 2026-12-13 (polymarket-probe runs 49165995907, 49166408527), D-023.
+# Short polymarket names ("Liverpool", "Newcastle") are 2025-26 event titles, observed
+# 2026-12-13 (polymarket-probe run 49168278924), D-024.
 
 [teams."afc-bournemouth"]
 name = "AFC Bournemouth"
@@ -19,7 +21,7 @@ name = "AFC Bournemouth"
 openfootball = ["AFC Bournemouth"]
 fpl = ["Bournemouth"]
 football_data_uk = ["Bournemouth"]
-polymarket = ["AFC Bournemouth"]
+polymarket = ["AFC Bournemouth", "Bournemouth"]
 
 [teams."arsenal"]
 name = "Arsenal"
@@ -35,7 +37,7 @@ name = "Aston Villa"
 openfootball = ["Aston Villa", "Aston Villa FC"]
 fpl = ["Aston Villa"]
 football_data_uk = ["Aston Villa"]
-polymarket = ["Aston Villa FC"]
+polymarket = ["Aston Villa FC", "Aston Villa"]
 
 [teams."birmingham-city"]
 name = "Birmingham City"
@@ -75,7 +77,7 @@ name = "Brighton & Hove Albion"
 openfootball = ["Brighton & Hove Albion", "Brighton & Hove Albion FC"]
 fpl = ["Brighton"]
 football_data_uk = ["Brighton"]
-polymarket = ["Brighton & Hove Albion FC"]
+polymarket = ["Brighton & Hove Albion FC", "Brighton"]
 
 [teams."burnley"]
 name = "Burnley"
@@ -127,7 +129,7 @@ name = "Fulham"
 openfootball = ["Fulham FC"]
 fpl = ["Fulham"]
 football_data_uk = ["Fulham"]
-polymarket = ["Fulham FC"]
+polymarket = ["Fulham FC", "Fulham"]
 
 [teams."huddersfield-town"]
 name = "Huddersfield Town"
@@ -171,7 +173,7 @@ name = "Liverpool"
 openfootball = ["Liverpool FC"]
 fpl = ["Liverpool"]
 football_data_uk = ["Liverpool"]
-polymarket = ["Liverpool FC"]
+polymarket = ["Liverpool FC", "Liverpool"]
 
 [teams."luton-town"]
 name = "Luton Town"
@@ -207,7 +209,7 @@ name = "Newcastle United"
 openfootball = ["Newcastle United", "Newcastle United FC"]
 fpl = ["Newcastle"]
 football_data_uk = ["Newcastle"]
-polymarket = ["Newcastle United FC"]
+polymarket = ["Newcastle United FC", "Newcastle"]
 
 [teams."norwich-city"]
 name = "Norwich City"

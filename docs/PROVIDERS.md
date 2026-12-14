@@ -7,7 +7,7 @@
 | football-data.co.uk CSVs | **Second results source — confirms scores (D-009)** | Public CSV, no key | Check site terms before commercial use (research use) | ✅ 2026-12-12 — 140 results, latest 6 Dec, 20 teams |
 | Football-Data.org v4 | Independent check of fixtures and scores | Token in `X-Auth-Token` header | Free tier (10 req/min per its site) | ⏸ Paused — browser safety warning at sign-up (D-009) |
 | Fantasy Premier League feed | **Current-season fixtures and results (D-011)** | Public, no key | Undocumented; re-check terms before commercial use | ✅ 2026-12-12 — 380 fixtures, 140 finished with scores |
-| Polymarket (Gamma/CLOB) | Market comparison, read-only (D-023) | Public | `POLYMARKET_DAILY_BUDGET` (500) | Collector built (D-023) |
+| Polymarket (Gamma/CLOB) | Market comparison, read-only (D-023) | Public | `POLYMARKET_DAILY_BUDGET` (500) | Collector built (D-023); past prices read-back (D-024) |
 
 ## OpenFootball
 - URL pattern: `https://raw.githubusercontent.com/openfootball/football.json/master/<season>/en.1.json`
@@ -90,5 +90,12 @@ Sources consulted (third-party descriptions; treat as leads, not facts):
 - Cancellation rule (as published 2026-12-13): a match not started within about two days
   resolves the team markets "No" and the draw market "Yes"; such matches are excluded
   from comparisons.
-- `/prices-history` answered HTTP 410 for closed match markets (2026-12-13), so prices are
-  collected before kickoff; past prices cannot be fetched later.
+- CLOB `/prices-history` was retired on 2026-12-11 (HTTP 410). Past prices come from the
+  Data API v2 instead (D-024): `data-api.polymarket.com/v2/prices-history?token_id=…&as_of=<unix>`
+  returns the last point at or before `as_of`. History starts 15 Aug 2025; points are
+  1 minute apart for the last week, 5 minutes for weeks, 3 hours for last season
+  (probe run 49168278924, 2026-12-13). A point is used only if its time bucket ended
+  before the listed start, so no in-play or settled price is used.
+- Older (2025-26) event titles have no "FC" ("Liverpool vs. Bournemouth"); those short
+  names are added as aliases only once seen in the API. `soren polymarket backfill` lists
+  every name it could not map. Budget: `POLYMARKET_HISTORY_DAILY_BUDGET` (8000).
