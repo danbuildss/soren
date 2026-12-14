@@ -333,3 +333,24 @@ only points before the listed start are used.
   are excluded (their markets settle by a special rule).
 - **Not included:** suggestions to Dan, paper positions (D-021 stage 2), paid data.
 - **Cost:** free; a few thousand public read requests, run by hand like `market-compare`.
+
+## D-025 — Soren's identity and a clearer Telegram briefing
+Status: **Proposed (2026-12-14)**, after Dan said the briefing looks unorganized and asked
+for a clear, detailed, agent-like Soren with its own identity.
+- **Identity (written into the bot's texts and the AI chat instructions):** Soren is a calm,
+  honest football analyst. Numbers first. Says how sure it is, admits misses, keeps
+  score of its own calls. It never tips and never tells Dan to bet. The identity changes
+  the wording only: every number still comes from the stored statistics, never from the
+  AI (unchanged rule).
+- **Briefing layout:** clear sections with headings (Telegram bold text). For each match:
+  one headline forecast (the model that is currently most accurate in the backtest,
+  Dixon-Coles as of 2026-12-13), expected goals and goal markets, a "how sure" line from
+  how far the three models disagree, the other models on one line, and the latest
+  Polymarket price when the collector has one, shown next to Soren's view as a
+  measurement (with the reminder that the market has been more accurate so far).
+  Yesterday: each result with ✅ or ❌ for whether Soren's favourite happened, and a
+  running record of live calls.
+- **New messages (agent-like):** about 1 hour before each kickoff a short "team news is
+  not in Soren's numbers; here is the latest view and market price" note, and after
+  each match a verdict ("Soren's favourite won / lost"). Only to allowlisted users.
+- **Not included:** tips, stakes, "value" language, paid services, any new data source.
