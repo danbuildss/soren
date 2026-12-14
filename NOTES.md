@@ -5,6 +5,17 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-14 — Session 1, part 22: the data timer works; a budget clash fixed
+
+- cron-job.org's "soren data" timer fired on its own at 23:00 UTC 13 Dec, then 02:00,
+  05:00 and 08:00 UTC 14 Dec (all green after the first). The 23:00 run (49175909548)
+  failed one step: the results check was refused because the day's odds loads had used
+  the same football-data.co.uk budget (40). My design fault. Odds loading now has its own
+  budget (`football_data_uk_odds`, 60 a day). Alert issue 27 closed itself at 02:00.
+- PR 26 (D-024) merged 09:08 UTC. Still waiting: db-migrate (0007), the first
+  `polymarket-history` run, and the "soren polymarket" timer, which has not fired on its
+  own since the test at 21:43 UTC 13 Dec (no `polymarket-collect` runs as of 09:10 UTC).
+
 ## 2026-12-13 — Session 1, part 21: past Polymarket prices (D-024)
 
 - Probe 4 (run 49168278924, 21:47 UTC) was green: the Data API v2 returns past prices

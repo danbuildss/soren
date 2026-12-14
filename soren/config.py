@@ -90,6 +90,8 @@ def get_settings() -> Settings:
             # 40: up to 8 confirmations a day (D-018) plus a one-off load of past
             # seasons' odds (D-016, one file per season, skipped once stored).
             "football_data_uk": _int_env("FOOTBALL_DATA_UK_DAILY_BUDGET", 40),
+            # D-016 odds files (17 seasons once, then the current season): separate budget.
+            "football_data_uk_odds": _int_env("FOOTBALL_DATA_UK_ODDS_DAILY_BUDGET", 60),
             "fpl": _int_env("FPL_DAILY_BUDGET", 100),
             # D-023: read-only public prices; a probe uses at most 15 requests.
             "polymarket": _int_env("POLYMARKET_DAILY_BUDGET", 500),

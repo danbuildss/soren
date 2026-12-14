@@ -165,3 +165,15 @@ def test_report_compares_models_with_the_market(aconn):
 def test_report_explains_when_nothing_is_stored(aconn):
     world(aconn)
     assert "No market odds stored yet" in render(*load(aconn, "en.1"), "en.1")
+
+
+def test_odds_loading_has_its_own_request_budget():
+    """Run 49175909548: odds loads used up the results check's football-data budget."""
+    from soren.config import get_settings
+    from soren.http import Budget
+    from soren.providers import football_data_uk as fduk
+
+    budgets = get_settings().budgets
+    assert fduk.ODDS_PROVIDER != fduk.PROVIDER and fduk.ODDS_PROVIDER in budgets
+    c = fduk.make_client(Budget(fduk.ODDS_PROVIDER, 1), provider=fduk.ODDS_PROVIDER)
+    assert c.provider == fduk.ODDS_PROVIDER

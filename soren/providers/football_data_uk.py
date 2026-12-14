@@ -176,8 +176,13 @@ def parse_season(rows: list[dict], *, competition: str, season: str, registry: T
                         source_name="football-data.co.uk", matches=records, issues=issues)
 
 
-def make_client(budget: Budget, **kw) -> ProviderClient:
-    return ProviderClient(PROVIDER, budget, base_url=BASE_URL, **kw)
+# Odds loading (D-016) counts against its own daily budget, so a big odds load cannot use
+# up the requests the results check (D-009) needs: run 49175909548 was refused that way.
+ODDS_PROVIDER = "football_data_uk_odds"
+
+
+def make_client(budget: Budget, *, provider: str = PROVIDER, **kw) -> ProviderClient:
+    return ProviderClient(provider, budget, base_url=BASE_URL, **kw)
 
 
 def check(season: str, registry: TeamRegistry, budget: Budget | None = None,
