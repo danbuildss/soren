@@ -117,3 +117,6 @@
 - [x] Past-price reader and Polymarket vs bookmakers report (D-024)
 - [ ] **(Dan)** db-migrate (0007), then run `polymarket-history`
 - [ ] Add any team names the first `polymarket-history` run could not map; run it again
+- [x] **(Dan)** Decide D-025 (Soren's identity, clearer briefing, pre-match notes, verdicts): approved
+- [x] Build D-025
+- [ ] **(Dan)** db-migrate (0008)

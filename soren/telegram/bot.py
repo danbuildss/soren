@@ -13,15 +13,16 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import httpx
 from psycopg.types.json import Jsonb
 
 from soren.reports.live import gather
-from soren.telegram import content
+from soren.telegram import content, look
 from soren.telegram.api import TelegramAPI, TelegramError, Update
 from soren.telegram.chat import answer
+from soren.telegram.look import esc
 from soren.telegram.settings import BotSettings
 
 OFFSET_KEY = "poll_offset"
@@ -72,7 +73,8 @@ def _record(conn, u: Update, allowed: bool) -> bool:
 
 def _send(api: TelegramAPI, conn, chat_id: int, text: str, kind: str,
           update_id: int | None = None, briefing_date=None,
-          errors: list[str] | None = None) -> bool:
+          errors: list[str] | None = None, fixture_id: int | None = None) -> bool:
+    """`text` is Telegram HTML: anything taken from data or the AI is already escaped."""
     try:
         api.send_message(chat_id, text)
         ok, err = True, None
@@ -82,8 +84,8 @@ def _send(api: TelegramAPI, conn, chat_id: int, text: str, kind: str,
             errors.append(err)
     conn.execute(
         "insert into soren.telegram_sent (chat_id, kind, update_id, briefing_date, text, ok, "
-        "error) values (%s, %s, %s, %s, %s, %s, %s)",
-        (chat_id, kind, update_id, briefing_date, text, ok, err))
+        "error, fixture_id) values (%s, %s, %s, %s, %s, %s, %s, %s)",
+        (chat_id, kind, update_id, briefing_date, text, ok, err, fixture_id))
     return ok
 
 
@@ -91,19 +93,34 @@ def _command(ctx: Context, text: str, user_id: int) -> tuple[str, str]:
     cmd, _, rest = text.strip().partition(" ")
     cmd = cmd.split("@", 1)[0].lower()     # "/today@SorenBot" in group-style syntax
     tz = ctx.settings.timezone
+    d = ctx.data
     if cmd in ("/start", "/help"):
-        return content.HELP + f"\n\nYour Telegram user id: {user_id}", cmd[1:]
+        return look.HELP + f"\n\nYour Telegram user id: {user_id}", cmd[1:]
     if cmd == "/today":
-        return content.render_today(ctx.data(), tz), "today"
+        return look.render_today(d(), tz), "today"
     if cmd == "/match":
-        return content.render_match(ctx.data(), rest, tz), "match"
+        return _match(d(), rest, tz), "match"
+    if cmd == "/record":
+        return look.render_record(d(), tz), "record"
     if cmd == "/performance":
-        return content.render_performance(ctx.data()), "performance"
+        return esc(content.render_performance(d())), "performance"
     if cmd == "/status":
-        return content.render_status(ctx.health(), ctx.data()), "status"
+        return esc(content.render_status(ctx.health(), d())), "status"
     if cmd == "/sources":
-        return content.render_sources(ctx.data()), "sources"
-    return "I don't know that command.\n\n" + content.HELP, "unknown_command"
+        return esc(content.render_sources(d())), "sources"
+    return "I don't know that command.\n\n" + look.HELP, "unknown_command"
+
+
+def _match(d: dict, query: str, tz) -> str:
+    """One team's card, or a plain question back (no guessing between teams)."""
+    if not query.strip():
+        return "Which team? For example: /match Arsenal"
+    teams = content.find_teams(d, query)
+    if not teams:
+        return esc(f"I don't know a team called \"{query.strip()[:40]}\". Try its full name.")
+    if len(teams) > 1:
+        return esc("Which one? " + ", ".join(teams))
+    return look.render_match(d, teams[0], tz)
 
 
 def _fallback(ctx: Context, text: str) -> str:
@@ -111,14 +128,16 @@ def _fallback(ctx: Context, text: str) -> str:
     d, tz, low = ctx.data(), ctx.settings.timezone, text.lower()
     teams = content.teams_in_text(d, text)
     if len(teams) == 1:
-        return content.render_match(d, teams[0], tz)
+        return look.render_match(d, teams[0], tz)
+    if any(w in low for w in ("record", "right", "wrong", "called")):
+        return look.render_record(d, tz)
     if any(w in low for w in ("accura", "perform", "score card", "scorecard", "how good")):
-        return content.render_performance(d)
+        return esc(content.render_performance(d))
     if any(w in low for w in ("status", "health", "working", "running", "broken")):
-        return content.render_status(ctx.health(), d)
+        return esc(content.render_status(ctx.health(), d))
     if any(w in low for w in ("source", "data from", "where does")):
-        return content.render_sources(d)
-    return content.render_today(d, tz)
+        return esc(content.render_sources(d))
+    return look.render_today(d, tz)
 
 
 def _question(ctx: Context, text: str) -> tuple[str, str]:
@@ -128,13 +147,13 @@ def _question(ctx: Context, text: str) -> tuple[str, str]:
                                    ctx.data()["now"])
         a = answer(ctx.conn, s, facts, text[:1000], transport=ctx.llm_transport)
         if a.text:
-            return f"{a.text}\n\n{content.DISCLAIMER}", "ai"
+            return f"{esc(a.text)}\n\n<i>{esc(look.FOOTER)}</i>", "ai"
         note = {"ungrounded": "(The AI's answer could not be checked against Soren's data, "
                               "so here is the plain data instead.)",
                 "error": "(The AI service did not answer, so here is the plain data.)"}
-        return _fallback(ctx, text) + "\n\n" + note.get(a.reason, AI_OFF_NOTE), \
+        return _fallback(ctx, text) + "\n\n" + esc(note.get(a.reason, AI_OFF_NOTE)), \
             f"fallback_{a.reason}"
-    return _fallback(ctx, text) + "\n\n" + AI_OFF_NOTE, "fallback_disabled"
+    return _fallback(ctx, text) + "\n\n" + esc(AI_OFF_NOTE), "fallback_disabled"
 
 
 def handle(api: TelegramAPI, ctx: Context, u: Update) -> str:
@@ -152,7 +171,7 @@ def handle(api: TelegramAPI, ctx: Context, u: Update) -> str:
         told = conn.execute("select 1 from soren.telegram_sent where chat_id=%s and "
                             "kind='unknown_user' limit 1", (m.chat.id,)).fetchone()
         if not told:
-            _send(api, conn, m.chat.id, PRIVATE.format(uid=user.id), "unknown_user",
+            _send(api, conn, m.chat.id, esc(PRIVATE.format(uid=user.id)), "unknown_user",
                   u.update_id, errors=ctx.send_errors)
         how = "refused"
     else:
@@ -209,7 +228,7 @@ def send_briefings(api: TelegramAPI, ctx: Context, now: datetime,
         return {"skipped": "too_early"}
     today_uk = now.astimezone(content._tz(s.timezone)).date()
     out = {"sent": 0, "already": 0, "not_delivered": 0, "nothing_to_say": 0}
-    text = content.render_briefing(ctx.data(), s.timezone, today_uk)
+    text = look.render_briefing(ctx.data(), s.timezone, today_uk)
     for uid in sorted(s.allowed_user_ids):
         done = conn.execute(
             "select 1 from soren.telegram_sent where chat_id=%s and kind='briefing' and ok "
@@ -226,4 +245,39 @@ def send_briefings(api: TelegramAPI, ctx: Context, now: datetime,
     return _with_errors(out, ctx)
 
 
-__all__ = ["Context", "handle", "poll", "send_briefings"]
+PREMATCH_MINUTES = 75     # the poll runs every 10 minutes, so notes arrive 65-75 min before
+VERDICT_WITHIN = timedelta(hours=6)   # results recorded since then get a verdict
+
+
+def send_alerts(api: TelegramAPI, ctx: Context, now: datetime) -> dict:
+    """D-025: a note about an hour before each kick-off and a verdict after each match,
+    once per chat and match (the database refuses a second successful one)."""
+    s, conn = ctx.settings, ctx.conn
+    d = ctx.data()
+    out = {"prematch": 0, "verdict": 0, "not_delivered": 0}
+    todo: list[tuple[str, int, str]] = []
+    for fx, by in look._by_fixture(d["upcoming"]):
+        minutes = (fx["kickoff_utc"] - now).total_seconds() / 60
+        if 0 < minutes <= PREMATCH_MINUTES:
+            todo.append(("prematch", fx["id"],
+                         look.render_prematch(fx, by, d, s.timezone, round(minutes / 5) * 5)))
+    for fx, by in look._by_fixture(d["recent"]):
+        if (fx["outcome"] in ("home", "draw", "away") and fx.get("resolved_at")
+                and now - fx["resolved_at"] <= VERDICT_WITHIN
+                and now - fx["kickoff_utc"] <= timedelta(days=2)):
+            todo.append(("verdict", fx["id"], look.render_verdict(fx, by, d, s.timezone)))
+    for uid in sorted(s.allowed_user_ids):
+        for kind, fid, text in todo:
+            done = conn.execute(
+                "select 1 from soren.telegram_sent where chat_id=%s and kind=%s and "
+                "fixture_id=%s and ok", (uid, kind, fid)).fetchone()
+            if done:
+                continue
+            if _send(api, conn, uid, text, kind, errors=ctx.send_errors, fixture_id=fid):
+                out[kind] += 1
+            else:
+                out["not_delivered"] += 1
+    return _with_errors(out, ctx)
+
+
+__all__ = ["Context", "handle", "poll", "send_alerts", "send_briefings"]

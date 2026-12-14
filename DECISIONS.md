@@ -335,8 +335,9 @@ only points before the listed start are used.
 - **Cost:** free; a few thousand public read requests, run by hand like `market-compare`.
 
 ## D-025 — Soren's identity and a clearer Telegram briefing
-Status: **Proposed (2026-12-14)**, after Dan said the briefing looks unorganized and asked
-for a clear, detailed, agent-like Soren with its own identity.
+Status: **Approved by Dan (2026-12-14, in chat):** "approve D-025". Proposed after Dan said
+the briefing looks unorganized and asked for a clear, detailed, agent-like Soren with its
+own identity.
 - **Identity (written into the bot's texts and the AI chat instructions):** Soren is a calm,
   honest football analyst. Numbers first. Says how sure it is, admits misses, keeps
   score of its own calls. It never tips and never tells Dan to bet. The identity changes

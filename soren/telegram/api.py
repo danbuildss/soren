@@ -103,5 +103,31 @@ class TelegramAPI:
         return str(name) if name else "unknown"
 
     def send_message(self, chat_id: int, text: str) -> None:
-        self._call("sendMessage", {"chat_id": chat_id, "text": clip(text),
-                                   "disable_web_page_preview": True})
+        """Send Telegram-HTML text (D-025). Long texts go as several messages, split at
+        blank lines so no formatting tag is cut in half."""
+        for part in split(text):
+            self._call("sendMessage", {"chat_id": chat_id, "text": part,
+                                       "parse_mode": "HTML",
+                                       "disable_web_page_preview": True})
+
+
+def split(text: str, limit: int = MAX_TEXT) -> list[str]:
+    parts: list[str] = []
+    cur = ""
+    for block in text.split("\n\n"):
+        cand = f"{cur}\n\n{block}" if cur else block
+        if len(cand) <= limit:
+            cur = cand
+            continue
+        if cur:
+            parts.append(cur)
+        # a single block longer than the limit: cut at line ends
+        while len(block) > limit:
+            cut = block.rfind("\n", 0, limit)
+            cut = cut if cut > 0 else limit
+            parts.append(block[:cut])
+            block = block[cut:].lstrip("\n")
+        cur = block
+    if cur:
+        parts.append(cur)
+    return parts or [""]

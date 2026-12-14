@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-14 09:12 UTC_
+_Last updated: 2026-12-14 09:20 UTC_
 
 **Now:** Soren is live (Phase 3) and its backend is hardened (D-015). The second free
 results source, football-data.co.uk (D-009), is merged. Backups work. The first run
@@ -36,6 +36,8 @@ capped at $5 a day). D-016 (the market yardstick) and D-021 approved and built.
 - D-024 approved: read back past Polymarket prices (since Aug 2025) and compare them with
   bookmakers and results. Merged 2026-12-14; needs db-migrate (0007) and one manual
   `polymarket-history` run.
+- D-025 approved: Soren's identity, a clearer briefing, a note before each kick-off and
+  a verdict after each match. Built (in review); needs db-migrate (0008).
 - D-021 (paper positions for Dan's own Polymarket decisions) approved; roadmap in
   `BUILD_PLAN.md`.
 
