@@ -151,7 +151,7 @@ def test_backfill_links_checks_and_stores_prices_once(aconn, registry):
     lines: list[str] = []
     s = backfill(aconn, w.client(), w.comp, registry, log=lines.append)
     assert s["match_events"] == 4 and s["linked"] == 1
-    assert s["unknown_name_list"] == ["Arsenal", "Wrexham"]  # short names not yet seen
+    assert s["unknown_name_list"] == ["Wrexham"]
     assert "settlement disagrees with the stored result" in s["skipped"]
     assert "no stored fixture near that date" in s["skipped"]  # Brighton v Fulham
     assert s["points_stored"] == 12

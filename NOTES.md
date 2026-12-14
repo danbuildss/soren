@@ -5,6 +5,22 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-14 — Session 1, part 26: 331 matches; more team names
+
+- Third `polymarket-history` run (49311364372, green, finished ~14:55 UTC): 2,431 closed
+  EPL events, 529 single matches, 331 linked, all their prices read (700 this run, 0
+  refused). 198 matches were not linkable, all for team names not yet in the alias
+  table. The run listed them; added exactly as shown: Arsenal, Brentford, Burnley FC,
+  Chelsea, Crystal Palace, Everton, Leeds United, Manchester City, Manchester United,
+  Nottingham Forest, Tottenham, West Ham, West Ham United FC, Wolverhampton Wanderers FC,
+  Wolves.
+- Result as of 2026-12-14 14:55 UTC (331 matches; bookmaker = Pinnacle closing for 60,
+  market average for 262): last price before the start, Polymarket log loss 1.0578 vs
+  bookmaker 1.0549, difference +0.0028 (95% interval -0.0033 to +0.0088): no clear
+  difference. Mean gap 1.1 points per outcome (1.7 at 24 h); narrowed towards the
+  bookmaker close in 67% of matches.
+- Next: one more run to read the ~198 matches the new names unlock.
+
 ## 2026-12-14 — Session 1, part 25: first Polymarket vs bookmakers numbers
 
 - Second `polymarket-history` run (49259988987) read closed events with the cursor
