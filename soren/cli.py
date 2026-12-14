@@ -186,7 +186,7 @@ def cmd_ingest_odds(args) -> int:
             with job_run(runs_conn, f"ingest_odds:{comp.code}", trigger=args.trigger,
                          params={"seasons": seasons}) as run:
                 client = fduk.make_client(
-                    _budget(fduk.PROVIDER, runs_conn),
+                    _budget(fduk.ODDS_PROVIDER, runs_conn), provider=fduk.ODDS_PROVIDER,
                     on_request=lambda r: record_request(runs_conn, run.id, r))
                 ingest_odds(conn, client, comp, registry, seasons, current_season(),
                             summary=run.summary)
