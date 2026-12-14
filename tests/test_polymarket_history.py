@@ -124,6 +124,13 @@ class World:
     def client(self, budget=100):
         def h(req):
             self.requests.append(req)
+            if req.url.path == "/events/keyset":
+                assert req.url.params["closed"] == "true" and "offset" not in req.url.params
+                # two pages joined by a cursor, like Gamma's keyset listing
+                if req.url.params.get("after_cursor") == "c2":
+                    return httpx.Response(200, json={"events": self.events[3:]})
+                return httpx.Response(200, json={"events": self.events[:3],
+                                                 "next_cursor": "c2"})
             if req.url.path == "/events":
                 assert req.url.params["closed"] == "true"
                 return httpx.Response(200, json=self.events)
@@ -164,7 +171,7 @@ def test_backfill_links_checks_and_stores_prices_once(aconn, registry):
     # Run again: only the event list is read; no price is asked for twice.
     w.requests.clear()
     s2 = backfill(aconn, w.client(), w.comp, registry, log=lambda _: None)
-    assert s2["points_stored"] == 0 and {r.url.path for r in w.requests} == {"/events"}
+    assert s2["points_stored"] == 0 and {r.url.path for r in w.requests} == {"/events/keyset"}
     with pytest.raises(Exception, match="append-only|not allowed|forbid"):
         aconn.execute("update soren.polymarket_history set price=0.5")
 
@@ -175,10 +182,10 @@ def test_backfill_stops_cleanly_at_the_request_budget(aconn, registry):
     w = World(aconn)
     lines: list[str] = []
     s = backfill(aconn, w.client(budget=6), w.comp, registry, log=lines.append)
-    assert s["points_stored"] == 5  # 1 events page + 5 prices
+    assert s["points_stored"] == 4  # 2 event pages + 4 prices
     assert any("budget reached" in x for x in lines)
     s2 = backfill(aconn, w.client(), w.comp, registry, log=lambda _: None)
-    assert s2["points_stored"] == 7  # carries on where it stopped
+    assert s2["points_stored"] == 8  # carries on where it stopped
 
 
 def test_history_workflow_trigger_is_allowed():
@@ -252,3 +259,25 @@ def test_report_loads_from_the_database(aconn, registry):
     assert len(hist) == 12 and bk.empty
     md = ev.render(hist, bk, "en.1")
     assert "1 matches with Polymarket markets (2025-26)" in md
+
+
+def test_closed_events_fall_back_to_offset_and_keep_pages_before_a_refusal():
+    """Run 49255636782: /events refused a deep offset with HTTP 422."""
+    seen = []
+
+    def h(req):
+        seen.append(req.url.path)
+        if req.url.path == "/events/keyset":
+            return httpx.Response(404)
+        if int(req.url.params["offset"]) >= 2 * pm.PAGE:
+            return httpx.Response(422, json={"error": "offset too large"})
+        return httpx.Response(200, json=[{"id": f"{req.url.params['offset']}-{i}"}
+                                         for i in range(pm.PAGE)])
+
+    lines = []
+    client = ProviderClient(pm.HISTORY_PROVIDER, Budget(pm.HISTORY_PROVIDER, 20),
+                            transport=httpx.MockTransport(h), max_attempts=1)
+    pages = pm.fetch_closed_events(client, log=lines.append)
+    assert len(pages) == 2 and sum(len(e) for _, e in pages) == 2 * pm.PAGE
+    assert any("offset listing refused at offset 200" in x for x in lines)
+    assert seen[0] == "/events/keyset"

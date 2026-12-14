@@ -5,6 +5,17 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-14 — Session 1, part 24: first past-prices run refused (HTTP 422)
+
+- db-migrate applied 0007 and 0008 at 09:25 UTC (before the next bot run).
+- First `polymarket-history` run (49255636782) failed after 17 seconds: Gamma `/events`
+  answered HTTP 422 while paging closed EPL events by `offset`. Nothing was stored.
+- Fix: read closed events with Gamma's cursor listing (`/events/keyset`, `after_cursor` /
+  `next_cursor`, no `offset`). Source for that endpoint: the open-source
+  `polymarket-pandas` 0.13.3 client on PyPI (docs.polymarket.com is not reachable from
+  this session), so it is treated as unverified; if it is refused, the job falls back to
+  `/events` with `offset` and keeps the pages read before a refusal.
+
 ## 2026-12-14 — Session 1, part 23: Soren's identity and new messages (D-025)
 
 - Dan sent screenshots of the morning message and said it looked unorganized; he asked
