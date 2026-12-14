@@ -28,7 +28,7 @@ jobs:
         # A step timeout fails this step only, so the report below still runs on what
         # was stored; a rerun skips the prices already stored.
         timeout-minutes: 45
-        run: uv run soren polymarket backfill --competition en.1 --trigger manual
+        run: uv run soren polymarket backfill --competition en.1 --trigger manual --max-minutes 38
       - name: Polymarket vs bookmakers report
         if: ${{ !cancelled() }}
         run: uv run soren report polymarket --competition en.1

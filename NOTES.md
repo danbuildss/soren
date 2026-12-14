@@ -5,6 +5,23 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-14 — Session 1, part 25: first Polymarket vs bookmakers numbers
+
+- Second `polymarket-history` run (49259988987) read closed events with the cursor
+  listing (no 422) and stored prices for 273 matches (3,269 prices, 2 without a usable
+  point) before the workflow's 45-minute step limit cut it off. It printed nothing,
+  because the link summary came at the end. Fixed: link summary and unknown names are
+  printed before prices are read, progress every 25 matches, and a clean stop after
+  38 minutes (`--max-minutes`).
+- First comparison (as of 2026-12-14 10:44 UTC, 272 matches, 2025-26 and 2026-27;
+  bookmaker = Pinnacle closing for 60, market-average closing for 212): Polymarket's
+  last price before kickoff log loss 1.0516 vs bookmaker close 1.0486, difference
+  +0.0030 (95% interval -0.0037 to +0.0100): no clear difference. Mean gap 1.2 points
+  per outcome; at 24 h 1.7 points. The gap narrowed towards the bookmaker close in 66%
+  of matches. Polymarket's three prices summed to 1.001 on average.
+- Not yet complete: early 2025-26 matches are missing (likely short team names not yet
+  in the alias table); the next run prints them.
+
 ## 2026-12-14 — Session 1, part 24: first past-prices run refused (HTTP 422)
 
 - db-migrate applied 0007 and 0008 at 09:25 UTC (before the next bot run).

@@ -281,3 +281,19 @@ def test_closed_events_fall_back_to_offset_and_keep_pages_before_a_refusal():
     assert len(pages) == 2 and sum(len(e) for _, e in pages) == 2 * pm.PAGE
     assert any("offset listing refused at offset 200" in x for x in lines)
     assert seen[0] == "/events/keyset"
+
+
+def test_backfill_reports_links_first_and_stops_cleanly_at_the_time_limit(aconn, registry):
+    """Run 49259988987 was cut off by the step limit and printed nothing."""
+    from soren.jobs.backfill_polymarket import backfill
+
+    w = World(aconn)
+    ticks = iter([0.0, 10_000.0])
+    lines: list[str] = []
+    s = backfill(aconn, w.client(), w.comp, registry, max_minutes=1,
+                 clock=lambda: next(ticks, 10_000.0), log=lines.append)
+    assert s["points_stored"] == 0 and s["linked"] == 1
+    first = next(i for i, x in enumerate(lines) if x.startswith("closed events:"))
+    stop = next(i for i, x in enumerate(lines) if x.startswith("time limit reached"))
+    names = next(i for i, x in enumerate(lines) if x.startswith("team names not in"))
+    assert first < names < stop
