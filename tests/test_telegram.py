@@ -155,8 +155,9 @@ def test_commands_answer_owner_from_stored_forecasts(aconn, world):
     today, match, perf, status = (t for _, t in tg.sent)
     fc = aconn.execute("select p_home from soren.forecasts where fixture_id=%s and "
                        "model_version_id like 'elo%%'", (world.f1,)).fetchone()
-    # D-025 layout: one headline view; the other models on one line ("Elo 44/..")
-    assert "Team-A v Team-B" in today and f"Elo {fc['p_home'] * 100:.0f}/" in today
+    # /today is one line per match; /match has the full card with the other models
+    assert "Team-A" in today and "Team-B" in today and "/match" in today
+    assert f"Elo {fc['p_home'] * 100:.0f}/" in match and "<pre>" in match
     assert look.FOOTER in today and "Team-A v Team-B" in match
     assert "No live forecast has been scored yet" in perf
     assert "PROBLEM" in status   # jobs never ran in this test database
@@ -279,9 +280,9 @@ def test_briefing_once_per_day_with_results(aconn, world):
     assert send_briefings(tg.api(), ctx, at.replace(hour=5))["skipped"] == "too_early"
     assert send_briefings(tg.api(), ctx, at)["sent"] == 2
     text = tg.sent[0][1]
-    assert "<b>TODAY · " in text and "Team-A v Team-B" in text
-    assert "<b>YESTERDAY · " in text and "Team-E 2-1 Team-F" in text
-    assert "Soren's favourite won" in text
+    assert "<b>TODAY · " in text and "Team-A" in text and "Team-B" in text
+    assert "<b>YESTERDAY</b>" in text and "Team-E 2-1 Team-F" in text
+    assert "my favourite won" in text and "<b>Record:</b>" in text
     assert send_briefings(tg.api(), ctx, at + timedelta(hours=3))["already"] == 2
     assert len(tg.sent) == 2
     # a quiet day sends nothing
@@ -356,11 +357,14 @@ def test_match_card_escapes_names_and_shows_market_as_measurement():
                             "seen_at": datetime(2026, 12, 14, 17, tzinfo=UTC)}}}
     text = "\n".join(look.match_card(fx, by, d, "Europe/London"))
     assert "Brighton &amp; Hove Albion" in text and "Spurs &lt;b&gt;" in text
-    assert "<b>51%</b>" in text and "Expected goals 1.5 – 0.8" in text
+    assert "█████░░░░░  51%" in text and "xG 1.5–0.8" in text
     assert "Models disagree on Spurs &lt;b&gt;: 20% to 32%" in text
-    assert "Elo 47/28/26" in text and "Baseline 42/26/32" in text
-    assert "Polymarket (Mon 17:00 UK)" in text and "<b>54%</b>" in text
-    assert "differ by up to 34 points" in text and "more accurate than Soren" in text
+    assert "Elo 47/28/26" not in text        # other models only on /match (detail)
+    detail = "\n".join(look.match_card(fx, by, d, "Europe/London", detail=True))
+    assert "Elo 47/28/26" in detail and "Baseline 42/26/32" in detail
+    assert "Polymarket 20% · 26% · 54%" in text and "(Mon 17:00)" in text
+    assert "differ from the market by up to 34 points" in text
+    assert "more accurate than me" in text
     for bad in ("bet on", "value", "back "):   # no tips (D-025)
         assert bad not in text.lower()
 
@@ -386,7 +390,7 @@ def test_prematch_note_and_verdict_are_sent_once(aconn, world):
     out = send_alerts(tg.api(), ctx, world.now + timedelta(hours=3) - timedelta(minutes=70))
     assert out["prematch"] == 1 and out["verdict"] == 0
     assert "Kick-off in about 70 minutes" in tg.sent[0][1]
-    assert "Team news and line-ups are not in Soren's numbers" in tg.sent[0][1]
+    assert "Line-ups and team news are not in my numbers" in tg.sent[0][1]
     ctx._data = None
     assert send_alerts(tg.api(), ctx, world.now + timedelta(hours=2, minutes=55))[
         "prematch"] == 0                                   # once per match
@@ -464,7 +468,7 @@ def test_week_roundup_best_call_worst_miss_and_market():
     assert "My favourite won 2 of 3 (67%)" in text
     assert "Best call: Liverpool 3-0 Leeds. I gave that result 71%." in text
     assert "Worst miss: Brighton 0-1 Fulham. I gave that result 18%." in text
-    assert "Polymarket's favourite won 1 of the 2 matches it priced; mine won 1" in text
+    assert "On the 2 matches Polymarket priced, its favourite won 1 and mine won 1." in text
     assert "Current run: 2 right in a row." in text and "Old 1-0 Match" not in text
     assert look.plain("<b>A &amp; B</b>") == "A & B"
 
@@ -483,3 +487,17 @@ def test_week_command_and_typed_roundup_question(aconn, world):
     ctx = ctx_for(aconn)
     facts = content.facts_text(ctx.data(), ctx.health(), "Europe/London", ctx.data()["now"])
     assert "LAST 7 DAYS ROUNDUP" in facts and "No match with a forecast" in facts
+
+
+def test_list_lines_show_the_favourite_and_the_surest_and_most_open_matches():
+    ko = datetime(2026, 12, 20, 15, tzinfo=UTC)
+    city = _fx(1, "Man City", "Burnley", ko)
+    draw = _fx(2, "Everton", "Wolves", ko)
+    by_city = {"dixon-coles": _row((0.74, 0.16, 0.10), "dixon-coles")}
+    by_draw = {"dixon-coles": _row((0.30, 0.36, 0.34), "dixon-coles")}
+    assert look.teaser(city, by_city, "UTC") == "15:00 · <b>Man City 74%</b> v Burnley 🔥"
+    assert look.teaser(draw, by_draw, "UTC") == "15:00 · Everton v Wolves · <b>Draw 36%</b>"
+    picks = look._picks([(city, by_city), (draw, by_draw)])
+    assert picks == ["🔥 Surest: <b>Man City 74%</b> v Burnley",
+                     "🎲 Most open: Everton v Wolves, no result above 36%"]
+    assert look.bar(0.52) == "█████░░░░░"

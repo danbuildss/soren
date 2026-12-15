@@ -5,6 +5,17 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-15 — Session 1, part 28: a lighter message layout
+
+- Dan had no layout in mind and asked for a very good one; I designed it (wording and
+  layout only, within D-025/D-026).
+- Lists (briefing, `/today`) are now one line per match with the favourite in bold,
+  plus "Surest" and "Most open". The full card (take, chance bars in a monospace block,
+  goals, Polymarket) is on `/match` and in the pre-match note. Verdicts and `/week`
+  are shorter and speak in the first person.
+- Market note updated: "the markets have been more accurate than me (as of 15 Dec 2026)".
+- Verified: ruff clean, 194 tests pass; preview picture made with sample numbers.
+
 ## 2026-12-15 — Session 1, part 27: Soren's soul, /week and the scorecard (D-026)
 
 - Dan merged #32 and started `polymarket-history` again (run 49500274643, 08:44 UTC,

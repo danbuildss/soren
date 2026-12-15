@@ -41,7 +41,7 @@ capped at $5 a day). D-016 (the market yardstick) and D-021 approved and built.
   a verdict after each match. Live (migration 0008 applied 2026-12-14).
 - D-026 approved (2026-12-15): Soren's soul files, a one-line take per match, `/week`
   roundup (also answerable in chat) and the current run on `/record`. Built (in review).
-  Next: restyle to Dan's layout idea.
+  Lighter layout built 2026-12-15 (one line per match in lists; full card on /match).
 - D-021 (paper positions for Dan's own Polymarket decisions) approved; roadmap in
   `BUILD_PLAN.md`.
 
