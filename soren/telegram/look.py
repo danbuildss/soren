@@ -181,11 +181,11 @@ def _market(fx: dict, pm: dict | None, view: tuple | None, tz) -> list[str]:
         return []
     when = pm["seen_at"].astimezone(_tz(tz))
     p = [pm[o] for o in OUTCOMES]
-    L = [f"🏦 Polymarket {' · '.join(pct(x) for x in p)}  <i>({when:%a %H:%M})</i>"]
+    L = [f"<b>Polymarket</b> {' · '.join(pct(x) for x in p)}  <i>({when:%a %H:%M})</i>"]
     if view is not None:
         gap = max(abs(a - b) for a, b in zip(view, p, strict=True))
         if gap * 100 >= MARKET_GAP:
-            L.append(f"⚠️ I differ from the market by up to {round(gap * 100)} points. So far "
+            L.append(f"I differ from the market by up to {round(gap * 100)} points. So far "
                      "the markets have been more accurate than me (as of 15 Dec 2026).")
     return L
 
@@ -205,7 +205,7 @@ def match_card(fx: dict, by: dict, d: dict, tz, *, show_date: bool = False,
     fam, r = top
     t = take(fx, by, pm)
     if t:
-        L.append(f"🧠 <i>{t}</i>")
+        L.append(f"<i>{t}</i>")
     p = _probs(r)
     L.append(bars(fx, p))
     if fam != HEADLINE_ORDER[0]:
@@ -219,10 +219,10 @@ def match_card(fx: dict, by: dict, d: dict, tz, *, show_date: bool = False,
     if mk.get("btts") is not None:
         goals.append(f"Both score {pct(mk['btts'])}")
     if goals:
-        L.append("🥅 " + " · ".join(goals))
+        L.append(" · ".join(goals))
     a = agreement(fx, by)
     if a and a.startswith("Models disagree"):   # the take already says when they agree
-        L.append(f"⚖️ {a}")
+        L.append(a)
     L += _market(fx, pm, p, tz)
     if detail:
         o = _others(by, fam)
@@ -250,8 +250,8 @@ def teaser(fx: dict, by: dict, tz) -> str:
     r = top[1]
     fav = favourite(r)
     v = dict(zip(OUTCOMES, _probs(r), strict=True))[fav]
-    mark = " 🔥" if fav != "draw" and v >= 0.60 else (" ⚖️" if (_spread(by) or 0) >= ROUGH
-                                                     else "")
+    mark = " 🔥" if fav != "draw" and v >= 0.60 else (" · models split"
+                                                     if (_spread(by) or 0) >= ROUGH else "")
     return f"{ko:%H:%M} · {_fav_line(fx, fav, v)}{mark}"
 
 
@@ -266,9 +266,9 @@ def _picks(fixtures: list[tuple[dict, dict]]) -> list[str]:
     if len(rated) < 2:
         return []
     v, fav, fx = max(rated, key=lambda x: x[0])
-    L = [f"🔥 Surest: {_fav_line(fx, fav, v)}"]
+    L = [f"<b>Surest:</b> {_fav_line(fx, fav, v)}"]
     v, fav, fx = min(rated, key=lambda x: x[0])
-    L.append(f"🎲 Most open: {esc(fx['home'])} v {esc(fx['away'])}, no result "
+    L.append(f"<b>Most open:</b> {esc(fx['home'])} v {esc(fx['away'])}, no result "
              f"above {pct(v)}")
     return L
 
@@ -302,7 +302,7 @@ def record_line(d: dict, tz) -> str | None:
     if not total:
         return None
     since = f"{first.astimezone(_tz(tz)):%d %b}"
-    return (f"📈 <b>Record:</b> my favourite won {right} of {total} "
+    return (f"<b>Record:</b> my favourite won {right} of {total} "
             f"({right / total:.0%}) since {since}")
 
 
@@ -337,8 +337,8 @@ def streak_line(d: dict) -> str | None:
         return None
     ok, n = s
     if n == 1:
-        return "🔁 Last call: " + ("right." if ok else "wrong.")
-    return f"🔁 Current run: {n} {'right' if ok else 'wrong'} in a row."
+        return "<b>Last call:</b> " + ("right." if ok else "wrong.")
+    return f"<b>Current run:</b> {n} {'right' if ok else 'wrong'} in a row."
 
 
 def _score(fx: dict) -> str:
@@ -373,16 +373,16 @@ def week_lines(d: dict, now: datetime) -> list[str]:
     if w is None:
         return ["No match with a forecast was resolved in the last 7 days."]
     n, right = len(w["calls"]), w["right"]
-    L = [f"📊 My favourite won {right} of {n} ({right / n:.0%})."]
+    L = [f"My favourite won {right} of {n} ({right / n:.0%})."]
     if w["best"]:
         fx, _, r, _ = w["best"]
-        L.append(f"✅ Best call: {_score(fx)}. I gave that result {pct(r['p_actual'])}.")
+        L.append(f"<b>Best call:</b> {_score(fx)}. I gave that result {pct(r['p_actual'])}.")
     if w["worst"]:
         fx, _, r, _ = w["worst"]
-        L.append(f"❌ Worst miss: {_score(fx)}. I gave that result {pct(r['p_actual'])}.")
+        L.append(f"<b>Worst miss:</b> {_score(fx)}. I gave that result {pct(r['p_actual'])}.")
     if w["priced"]:
         n = w["priced"]
-        L.append(f"🏦 On the {n} match{'es' if n > 1 else ''} Polymarket priced, its "
+        L.append(f"On the {n} match{'es' if n > 1 else ''} Polymarket priced, its "
                  f"favourite won {w['pm_right']} and mine won {w['soren_right_priced']}.")
     s = streak_line(d)
     if s:
@@ -394,7 +394,7 @@ def render_week(d: dict, tz, now: datetime | None = None) -> str:
     z = _tz(tz)
     now = now or d["now"]
     w = week(d, now)
-    L = ["🗓 <b>SOREN · Last 7 days</b>",
+    L = ["<b>SOREN · Last 7 days</b>",
          f"{(now - timedelta(days=7)).astimezone(z):%a %d %b} – {now.astimezone(z):%a %d %b}",
          "", *week_lines(d, now)]
     if w:
@@ -418,7 +418,7 @@ def render_briefing(d: dict, tz, today: date) -> str | None:
             if fx["kickoff_utc"].astimezone(z).date() == today - timedelta(days=1)]
     if not todays and not yday:
         return None
-    L = [f"☀️ <b>SOREN · {today:%A %d %B}</b>", f"<i>{esc(TAGLINE)}</i>"]
+    L = [f"<b>SOREN · {today:%A %d %B}</b>", f"<i>{esc(TAGLINE)}</i>"]
     if todays:
         n = len(todays)
         L += ["", f"<b>TODAY · {n} match{'es' if n > 1 else ''}</b>", *_picks(todays), "",
@@ -452,7 +452,7 @@ def render_today(d: dict, tz) -> str:
     if not fixtures:
         return "No forecasts are stored for upcoming matches yet."
     z = _tz(tz)
-    L = ["<b>SOREN · Next matches</b>", "🔥 strong favourite · ⚖️ models split"]
+    L = ["<b>SOREN · Next matches</b>", "🔥 = strong favourite"]
     picks = _picks(fixtures)
     if picks:
         L += ["", *picks]
@@ -499,7 +499,7 @@ def render_record(d: dict, tz, limit: int = 10) -> str:
 
 
 def render_prematch(fx: dict, by: dict, d: dict, tz, minutes: int) -> str:
-    L = [f"⏰ <b>Kick-off in about {minutes} minutes</b>", "",
+    L = [f"<b>Kick-off in about {minutes} minutes</b>", "",
          *match_card(fx, by, d, tz),
          "", "Line-ups and team news are not in my numbers: check them first.",
          f"<i>{esc(FOOTER)}</i>"]
@@ -508,7 +508,7 @@ def render_prematch(fx: dict, by: dict, d: dict, tz, minutes: int) -> str:
 
 def render_verdict(fx: dict, by: dict, d: dict, tz) -> str:
     n = _names(fx)
-    L = [f"🏁 <b>Full time · {_score(fx)}</b>", ""]
+    L = [f"<b>Full time · {_score(fx)}</b>", ""]
     top = headline(by)
     if top is None:
         L.append("I had no forecast for this match.")
@@ -529,7 +529,7 @@ def render_verdict(fx: dict, by: dict, d: dict, tz) -> str:
         mfav = max(OUTCOMES, key=lambda o: pm[o])
         mark = "✅" if mfav == fx["outcome"] else "❌"
         who = "a draw" if mfav == "draw" else f"a {esc(n[mfav])} win"
-        L.append(f"🏦 {mark} Polymarket's favourite was {who} ({pct(pm[mfav])}).")
+        L.append(f"{mark} Polymarket's favourite was {who} ({pct(pm[mfav])}).")
     extra = [x for x in (record_line(d, tz), streak_line(d)) if x]
     if extra:
         L += ["", *extra]
