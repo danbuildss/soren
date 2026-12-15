@@ -7,7 +7,12 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ## 2026-12-15 — Session 1, part 27: Soren's soul, /week and the scorecard (D-026)
 
-- Dan merged #32 and started `polymarket-history` again (run 49500274643, 08:44 UTC).
+- Dan merged #32 and started `polymarket-history` again (run 49500274643, 08:44 UTC,
+  green). All 530 single-match events linked (no unknown names left); 2,388 prices
+  stored this run. Report as of 2026-12-15 09:21 UTC, 520 matches with a bookmaker
+  (Pinnacle 210, market average 310): last price before the start, Polymarket log loss
+  1.0242 vs bookmaker 1.0227, difference +0.0015 (−0.0029 to +0.0057), no clear
+  difference; mean gap 1.6 pts at 24 h, 1.1 at the start, narrowed in 67% of matches.
 - Dan: the bot could not give a roundup of last week, and the messages still feel
   bulky. Cause of the first: the AI only saw the next 20 matches and last 12 results,
   with no weekly summary, and may not do sums itself (number check).
