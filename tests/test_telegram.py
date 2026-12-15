@@ -404,3 +404,82 @@ def test_prematch_note_and_verdict_are_sent_once(aconn, world):
                          "order by id").fetchall()
     assert [(r["kind"], r["fixture_id"]) for r in rows] == [("prematch", played),
                                                             ("verdict", played)]
+
+
+# ------------------------------------------------------------------ D-026 soul, take, week
+
+
+def test_soul_files_are_loaded_into_the_ai_instructions_with_the_rules():
+    from soren.telegram import chat
+
+    assert "I am Soren" in chat.SYSTEM and "Verdict first" in chat.SYSTEM
+    # the rules come first and are repeated last, so they win over the character
+    assert chat.SYSTEM.startswith(chat.RULES) and chat.SYSTEM.endswith(chat.RULES)
+    assert "Never give betting" in chat.RULES
+
+
+def _fx(i, home, away, ko, hg=None, ag=None, outcome=None):
+    return {"id": i, "home": home, "away": away, "kickoff_utc": ko, "home_goals": hg,
+            "away_goals": ag, "outcome": outcome}
+
+
+def test_take_words_the_numbers_without_adding_any():
+    ko = datetime(2026, 12, 20, 15, tzinfo=UTC)
+    fx = _fx(1, "Arsenal", "Chelsea", ko)
+    by = {"dixon-coles": _row((0.62, 0.22, 0.16), "dixon-coles"),
+          "elo": _row((0.60, 0.23, 0.17), "elo")}
+    assert look.take(fx, by) == "Arsenal clear favourites. Models agree."
+    pm = {"home": 0.70, "draw": 0.18, "away": 0.12}
+    assert look.take(fx, by, pm).endswith("Polymarket a bit keener.")
+    by = {"dixon-coles": _row((0.36, 0.38, 0.26), "dixon-coles"),
+          "elo": _row((0.50, 0.25, 0.25), "elo")}
+    t = look.take(fx, by, {"home": 0.30, "draw": 0.30, "away": 0.40})
+    assert t == ("Tight: a draw is the likeliest single result. Models split. "
+                 "Polymarket favours Chelsea.")
+    assert not any(ch.isdigit() for ch in t)
+    card = "\n".join(look.match_card(fx, by, {}, "Europe/London"))
+    assert "🧠 <i>Tight:" in card and "Models disagree on" in card
+
+
+def test_week_roundup_best_call_worst_miss_and_market():
+    now = datetime(2026, 12, 15, 9, tzinfo=UTC)
+    rows = []
+
+    def add(i, home, away, days_ago, p, outcome, hg, ag, p_actual):
+        fx = _fx(i, home, away, now - timedelta(days=days_ago), hg, ag, outcome)
+        rows.append(fx | _row(p, "dixon-coles", p_actual=p_actual))
+
+    add(1, "Hull", "Spurs", 0.5, (0.30, 0.25, 0.45), "away", 0, 2, 0.45)
+    add(2, "Liverpool", "Leeds", 2, (0.71, 0.18, 0.11), "home", 3, 0, 0.71)
+    add(3, "Brighton", "Fulham", 3, (0.58, 0.24, 0.18), "away", 0, 1, 0.18)
+    add(4, "Old", "Match", 9, (0.50, 0.25, 0.25), "home", 1, 0, 0.50)   # outside 7 days
+    d = {"now": now, "recent": rows,
+         "polymarket": {1: {"home": 0.25, "draw": 0.25, "away": 0.50},
+                        3: {"home": 0.50, "draw": 0.25, "away": 0.25}}}
+    w = look.week(d, now)
+    assert len(w["calls"]) == 3 and w["right"] == 2
+    assert w["best"][0]["id"] == 2 and w["worst"][0]["id"] == 3
+    assert (w["priced"], w["pm_right"], w["soren_right_priced"]) == (2, 1, 1)
+    text = look.render_week(d, "Europe/London")
+    assert "My favourite won 2 of 3 (67%)" in text
+    assert "Best call: Liverpool 3-0 Leeds. I gave that result 71%." in text
+    assert "Worst miss: Brighton 0-1 Fulham. I gave that result 18%." in text
+    assert "Polymarket's favourite won 1 of the 2 matches it priced; mine won 1" in text
+    assert "Current run: 2 right in a row." in text and "Old 1-0 Match" not in text
+    assert look.plain("<b>A &amp; B</b>") == "A & B"
+
+
+@pytest.mark.db
+def test_week_command_and_typed_roundup_question(aconn, world):
+    tg = FakeTelegram()
+    tg.message(OWNER, "/week")
+    tg.message(OWNER, "give me a roundup of last week")
+    poll(tg.api(), ctx_for(aconn))
+    week_cmd, typed = (t for _, t in tg.sent)
+    assert "Last 7 days" in week_cmd and "Last 7 days" in typed
+    assert "No match with a forecast was resolved" in week_cmd
+    # the AI's facts carry the same roundup as plain text, so it can quote it
+    from soren.telegram import content
+    ctx = ctx_for(aconn)
+    facts = content.facts_text(ctx.data(), ctx.health(), "Europe/London", ctx.data()["now"])
+    assert "LAST 7 DAYS ROUNDUP" in facts and "No match with a forecast" in facts

@@ -116,7 +116,11 @@
 - [x] **(Dan)** Decide D-024 (read back past Polymarket prices): approved
 - [x] Past-price reader and Polymarket vs bookmakers report (D-024)
 - [x] **(Dan)** db-migrate (0007), then run `polymarket-history`
-- [ ] Add any team names the first `polymarket-history` run could not map; run it again
+- [x] Add any team names the first `polymarket-history` run could not map; run it again
 - [x] **(Dan)** Decide D-025 (Soren's identity, clearer briefing, pre-match notes, verdicts): approved
 - [x] Build D-025
 - [x] **(Dan)** db-migrate (0008)
+- [x] **(Dan)** Decide D-026 (Soren's soul, one-line take, /week, scorecard): approved
+- [x] Build D-026
+- [ ] Restyle the messages to Dan's layout idea (waiting for Dan's example)
+- [ ] **(Dan)** Fix the cron-job.org "soren polymarket" timer

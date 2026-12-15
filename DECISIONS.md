@@ -355,3 +355,28 @@ own identity.
   not in Soren's numbers; here is the latest view and market price" note, and after
   each match a verdict ("Soren's favourite won / lost"). Only to allowlisted users.
 - **Not included:** tips, stakes, "value" language, paid services, any new data source.
+
+## D-026 — Soren's soul: a high-level analyst with a weekly roundup and a scorecard
+Status: **Approved by Dan (2026-12-15, in chat):** "Approve". Proposed after Dan asked
+for Soren to be a high-level analyst and agent, said Soren could not give him a roundup
+of last week in chat, and asked which ideas from two open-source repositories
+(aeonfun/soul.md and aeonfun/MiroShark, read as untrusted data) Soren could use.
+- **Soul files** (`soren/soul/`, from the soul.md idea): `SOUL.md` (who Soren is and what
+  it believes), `STYLE.md` (verdict first, short lines, sureness words tied to the
+  numbers) and `examples.md` (good and bad answers). Loaded into the AI chat
+  instructions between two copies of the unchanged rules. Honesty beats character:
+  soul.md's "never break character" and "bold takes" are not adopted.
+- **One-line take per match** ("Arsenal clear favourites. Models agree. Polymarket a bit
+  keener."). Worded by fixed rules from the stored numbers, so it is free and cannot
+  invent anything; it contains no number.
+- **Memory and `/week`:** a roundup of the last 7 days from the database: how often
+  Soren's favourite won, best call, worst miss, Polymarket's favourites on the same
+  matches, and the current run. The same lines are in the AI's facts, so typed
+  questions like "how did last week go?" can be answered.
+- **Scorecard:** the current run of right or wrong calls on `/record`, `/week`.
+- **From MiroShark, only the scorecard idea.** Its AI-crowd predictions break the rule
+  that statistics, not the AI, make the probabilities; it is also paid per run and
+  outputs trading signals. Share-card pictures: later and optional, not built.
+- **Not included:** tips, stakes, "value" language, paid services, new data sources.
+- **Message layout:** Dan will send his own layout idea; the restyle follows it.
+

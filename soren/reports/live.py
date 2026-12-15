@@ -79,15 +79,16 @@ def gather(conn, competition: str, now: datetime | None = None) -> dict:
         """select max(last_retrieved_at) as at from soren.source_snapshots
            where provider='fpl' and resource like %s""",
         (f"fixtures:{competition}:%",)).fetchone()["at"]
-    # Latest Polymarket price per match and outcome (D-023, D-025): shown next to Soren's
-    # view as a measurement only. Mid of best bid and ask, else the last trade.
+    # Latest Polymarket price per match and outcome (D-023, D-025; 8 days for /week):
+    # shown next to Soren's view as a measurement only. Mid of best bid and ask, else the
+    # last trade.
     pm_rows = conn.execute(
         """select distinct on (q.fixture_id, m.outcome) q.fixture_id, m.outcome,
                   coalesce(q.mid, q.last_trade) as price, q.seen_at
            from soren.polymarket_quotes q
            join soren.polymarket_markets m on m.id=q.market_ref
            join soren.fixtures f on f.id=q.fixture_id
-           where f.competition_code=%s and f.kickoff_utc > %s - interval '3 days'
+           where f.competition_code=%s and f.kickoff_utc > %s - interval '8 days'
            order by q.fixture_id, m.outcome, q.seen_at desc""", (competition, now)).fetchall()
     polymarket: dict[int, dict] = {}
     for r in pm_rows:

@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from soren.reports.live import FAMILY_LABEL, ORDER, _by_fixture, _pct
+from soren.telegram import look
 
 DISCLAIMER = "Statistical forecast for research, not betting advice."
 HELP = (
@@ -219,6 +220,9 @@ def facts_text(d: dict, checks, tz, now: datetime, limit_upcoming: int = 20,
     if not rec:
         L.append("none scored yet")
     L += [_result_line(fx, by, z) for fx, by in rec]
+
+    L += ["", "LAST 7 DAYS ROUNDUP (Soren's own calls; quote these lines as they are):",
+          *[look.plain(x) for x in look.week_lines(d, now)]]
     L += ["", "ACCURACY OF LIVE FORECASTS (lower is better):", render_performance(d), "",
           "SYSTEM STATUS:", render_status(checks, d)]
     return "\n".join(L)

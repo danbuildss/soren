@@ -33,12 +33,15 @@ capped at $5 a day). D-016 (the market yardstick) and D-021 approved and built.
 - D-023 approved (Polymarket prices, read-only, vs Pinnacle). Collector live since
   21:43 UTC (migration 0006, cron-job.org every 15 minutes); prices about 24 h, 3 h, 1 h
   and 20 minutes before each kickoff.
-- D-024: past Polymarket prices read back for 331 matches. Result (as of 2026-12-14
-  14:55 UTC): Polymarket's last price and the bookmaker close are about equally accurate
-  (log loss 1.0578 vs 1.0549, no clear difference); average gap 1.1 points per outcome.
-  About 198 more matches to read after adding the team names the run listed.
+- D-024: past Polymarket prices read back for all 530 linkable matches. Result (as of
+  2026-12-15 09:21 UTC, 520 with a bookmaker price): Polymarket's last price and the
+  bookmaker close are about equally accurate (log loss 1.0242 vs 1.0227, no clear
+  difference); average gap 1.1 points per outcome at the start.
 - D-025 approved: Soren's identity, a clearer briefing, a note before each kick-off and
-  a verdict after each match. Built (in review); needs db-migrate (0008).
+  a verdict after each match. Live (migration 0008 applied 2026-12-14).
+- D-026 approved (2026-12-15): Soren's soul files, a one-line take per match, `/week`
+  roundup (also answerable in chat) and the current run on `/record`. Built (in review).
+  Next: restyle to Dan's layout idea.
 - D-021 (paper positions for Dan's own Polymarket decisions) approved; roadmap in
   `BUILD_PLAN.md`.
 

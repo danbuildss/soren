@@ -100,6 +100,8 @@ def _command(ctx: Context, text: str, user_id: int) -> tuple[str, str]:
         return look.render_today(d(), tz), "today"
     if cmd == "/match":
         return _match(d(), rest, tz), "match"
+    if cmd == "/week":
+        return look.render_week(d(), tz), "week"
     if cmd == "/record":
         return look.render_record(d(), tz), "record"
     if cmd == "/performance":
@@ -129,6 +131,8 @@ def _fallback(ctx: Context, text: str) -> str:
     teams = content.teams_in_text(d, text)
     if len(teams) == 1:
         return look.render_match(d, teams[0], tz)
+    if any(w in low for w in ("week", "roundup", "round-up", "round up", "last 7")):
+        return look.render_week(d, tz)
     if any(w in low for w in ("record", "right", "wrong", "called")):
         return look.render_record(d, tz)
     if any(w in low for w in ("accura", "perform", "score card", "scorecard", "how good")):
