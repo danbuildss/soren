@@ -5,6 +5,25 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-15 — Session 1, part 27: Soren's soul, /week and the scorecard (D-026)
+
+- Dan merged #32 and started `polymarket-history` again (run 49500274643, 08:44 UTC).
+- Dan: the bot could not give a roundup of last week, and the messages still feel
+  bulky. Cause of the first: the AI only saw the next 20 matches and last 12 results,
+  with no weekly summary, and may not do sums itself (number check).
+- Read aeonfun/soul.md and aeonfun/MiroShark as untrusted data. Proposed D-026; Dan
+  approved.
+- Built: `soren/soul/` (SOUL, STYLE, examples) loaded into the AI instructions between
+  two copies of the rules; a rule-worded one-line take on every match card (no number);
+  `/week` roundup (record, best call, worst miss, Polymarket's favourites, current run),
+  also in the AI's facts and reachable by typing "last week" or "roundup"; current run on
+  `/record`. Polymarket prices kept for 8 days (was 3) so the roundup can use them.
+- The "models agree" line now only appears when the models disagree; the take says the rest.
+- Open: Dan's own layout idea for a lighter message; the cron-job.org "soren polymarket"
+  timer (Dan, at home); issue #14 (backup on 13 Dec stopped on 4 late results) should
+  close itself after Sunday's backup.
+- Verified: ruff clean, 193 tests pass (4 new).
+
 ## 2026-12-14 — Session 1, part 26: 331 matches; more team names
 
 - Third `polymarket-history` run (49311364372, green, finished ~14:55 UTC): 2,431 closed

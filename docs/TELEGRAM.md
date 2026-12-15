@@ -20,7 +20,8 @@ and can never change a forecast, a result or a score.
 |---|---|
 | `/today` | The next match day: Soren's view (the headline model, Dixon-Coles), expected goals and goal markets, how far the models agree, the other models on one line, and the latest Polymarket price when collected (D-025) |
 | `/match <team>` | That team's next match and last result |
-| `/record` | How often Soren's favourite has won in live matches, and the last 10 calls (D-025) |
+| `/week` | Roundup of the last 7 days: how often Soren's favourite won, best call, worst miss, Polymarket's favourites on the same matches, the current run (D-026) |
+| `/record` | How often Soren's favourite has won in live matches, the current run and the last 10 calls (D-025, D-026) |
 | `/performance` | Accuracy of the live forecasts so far (RPS, Brier, log loss) |
 | `/status` | The health check, in plain words |
 | `/sources` | Where the data comes from, and how many results two sources confirm |
@@ -81,6 +82,11 @@ service** (`https://llm.bankr.bot`) when the `BANKR_LLM_KEY` secret is set.
 - **Identity (D-025):** Soren speaks as a calm, honest analyst: numbers first, says how
   sure the models are, admits misses, never tips. Messages use Telegram HTML; every name
   and AI sentence is escaped. The AI only words answers; numbers still come from data.
+- **Soul (D-026):** `soren/soul/` holds Soren's identity, style and example answers,
+  loaded into the AI instructions between two copies of the rules (rules win). Each
+  match card opens with a one-line take ("Arsenal clear favourites. Models agree.")
+  worded by fixed rules from the numbers. The AI's facts include the 7-day roundup, so
+  "how did last week go?" is answered.
   - Telegram only lets a bot message someone who has messaged it first, so send `/start`
     once.
 - **Health:** once the bot has run, `soren health` fails if it has not polled successfully
