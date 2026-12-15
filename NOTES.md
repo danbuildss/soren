@@ -15,6 +15,7 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
   are shorter and speak in the first person.
 - Market note updated: "the markets have been more accurate than me (as of 15 Dec 2026)".
 - Verified: ruff clean, 194 tests pass; preview picture made with sample numbers.
+- Dan liked the layout and asked for fewer emojis: only ✅ ❌ 🔥 ⚽ are left; labels are bold words.
 
 ## 2026-12-15 — Session 1, part 27: Soren's soul, /week and the scorecard (D-026)
 

@@ -362,7 +362,7 @@ def test_match_card_escapes_names_and_shows_market_as_measurement():
     assert "Elo 47/28/26" not in text        # other models only on /match (detail)
     detail = "\n".join(look.match_card(fx, by, d, "Europe/London", detail=True))
     assert "Elo 47/28/26" in detail and "Baseline 42/26/32" in detail
-    assert "Polymarket 20% · 26% · 54%" in text and "(Mon 17:00)" in text
+    assert "<b>Polymarket</b> 20% · 26% · 54%" in text and "(Mon 17:00)" in text
     assert "differ from the market by up to 34 points" in text
     assert "more accurate than me" in text
     for bad in ("bet on", "value", "back "):   # no tips (D-025)
@@ -442,7 +442,7 @@ def test_take_words_the_numbers_without_adding_any():
                  "Polymarket favours Chelsea.")
     assert not any(ch.isdigit() for ch in t)
     card = "\n".join(look.match_card(fx, by, {}, "Europe/London"))
-    assert "🧠 <i>Tight:" in card and "Models disagree on" in card
+    assert "<i>Tight:" in card and "Models disagree on" in card
 
 
 def test_week_roundup_best_call_worst_miss_and_market():
@@ -466,10 +466,10 @@ def test_week_roundup_best_call_worst_miss_and_market():
     assert (w["priced"], w["pm_right"], w["soren_right_priced"]) == (2, 1, 1)
     text = look.render_week(d, "Europe/London")
     assert "My favourite won 2 of 3 (67%)" in text
-    assert "Best call: Liverpool 3-0 Leeds. I gave that result 71%." in text
-    assert "Worst miss: Brighton 0-1 Fulham. I gave that result 18%." in text
+    assert "<b>Best call:</b> Liverpool 3-0 Leeds. I gave that result 71%." in text
+    assert "<b>Worst miss:</b> Brighton 0-1 Fulham. I gave that result 18%." in text
     assert "On the 2 matches Polymarket priced, its favourite won 1 and mine won 1." in text
-    assert "Current run: 2 right in a row." in text and "Old 1-0 Match" not in text
+    assert "<b>Current run:</b> 2 right in a row." in text and "Old 1-0 Match" not in text
     assert look.plain("<b>A &amp; B</b>") == "A & B"
 
 
@@ -498,6 +498,6 @@ def test_list_lines_show_the_favourite_and_the_surest_and_most_open_matches():
     assert look.teaser(city, by_city, "UTC") == "15:00 · <b>Man City 74%</b> v Burnley 🔥"
     assert look.teaser(draw, by_draw, "UTC") == "15:00 · Everton v Wolves · <b>Draw 36%</b>"
     picks = look._picks([(city, by_city), (draw, by_draw)])
-    assert picks == ["🔥 Surest: <b>Man City 74%</b> v Burnley",
-                     "🎲 Most open: Everton v Wolves, no result above 36%"]
+    assert picks == ["<b>Surest:</b> <b>Man City 74%</b> v Burnley",
+                     "<b>Most open:</b> Everton v Wolves, no result above 36%"]
     assert look.bar(0.52) == "█████░░░░░"
