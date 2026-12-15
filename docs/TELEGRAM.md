@@ -18,8 +18,8 @@ and can never change a forecast, a result or a score.
 
 | Command | Answer |
 |---|---|
-| `/today` | The next match day: Soren's view (the headline model, Dixon-Coles), expected goals and goal markets, how far the models agree, the other models on one line, and the latest Polymarket price when collected (D-025) |
-| `/match <team>` | That team's next match and last result |
+| `/today` | The next match day, one line per match with Soren's favourite in bold (🔥 strong favourite, ⚖️ models split), plus the surest call and the most open match (D-026 layout) |
+| `/match <team>` | That team's full card: one-line take, chance bars, expected goals and goal markets, Polymarket price, the other models; and the last result |
 | `/week` | Roundup of the last 7 days: how often Soren's favourite won, best call, worst miss, Polymarket's favourites on the same matches, the current run (D-026) |
 | `/record` | How often Soren's favourite has won in live matches, the current run and the last 10 calls (D-025, D-026) |
 | `/performance` | Accuracy of the live forecasts so far (RPS, Brier, log loss) |

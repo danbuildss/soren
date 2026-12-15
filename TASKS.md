@@ -122,5 +122,5 @@
 - [x] **(Dan)** db-migrate (0008)
 - [x] **(Dan)** Decide D-026 (Soren's soul, one-line take, /week, scorecard): approved
 - [x] Build D-026
-- [ ] Restyle the messages to Dan's layout idea (waiting for Dan's example)
+- [x] Restyle the messages (Dan asked me to design it)
 - [ ] **(Dan)** Fix the cron-job.org "soren polymarket" timer
