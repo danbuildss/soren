@@ -13,7 +13,8 @@
 # polymarket aliases: team names in Polymarket's EPL match events (Gamma API `teams` and
 # titles), observed 2026-12-13 (polymarket-probe runs 49165995907, 49166408527), D-023.
 # Short polymarket names ("Liverpool", "Newcastle") are 2025-26 event titles, observed
-# 2026-12-13 (polymarket-probe run 49168278924), D-024.
+# 2026-12-13 (polymarket-probe run 49168278924), D-024. More short and older names were
+# listed by polymarket-history run 49311364372 (2026-12-14) and added as observed.
 
 [teams."afc-bournemouth"]
 name = "AFC Bournemouth"
@@ -29,7 +30,7 @@ name = "Arsenal"
 openfootball = ["Arsenal FC"]
 fpl = ["Arsenal"]
 football_data_uk = ["Arsenal"]
-polymarket = ["Arsenal FC"]
+polymarket = ["Arsenal FC", "Arsenal"]
 
 [teams."aston-villa"]
 name = "Aston Villa"
@@ -69,7 +70,7 @@ name = "Brentford"
 openfootball = ["Brentford FC"]
 fpl = ["Brentford"]
 football_data_uk = ["Brentford"]
-polymarket = ["Brentford FC"]
+polymarket = ["Brentford FC", "Brentford"]
 
 [teams."brighton-hove-albion"]
 name = "Brighton & Hove Albion"
@@ -84,6 +85,7 @@ name = "Burnley"
 [teams."burnley".providers]
 openfootball = ["Burnley FC"]
 football_data_uk = ["Burnley"]
+polymarket = ["Burnley FC"]
 
 [teams."cardiff-city"]
 name = "Cardiff City"
@@ -97,7 +99,7 @@ name = "Chelsea"
 openfootball = ["Chelsea FC"]
 fpl = ["Chelsea"]
 football_data_uk = ["Chelsea"]
-polymarket = ["Chelsea FC"]
+polymarket = ["Chelsea FC", "Chelsea"]
 
 [teams."coventry-city"]
 name = "Coventry City"
@@ -113,7 +115,7 @@ name = "Crystal Palace"
 openfootball = ["Crystal Palace", "Crystal Palace FC"]
 fpl = ["Crystal Palace"]
 football_data_uk = ["Crystal Palace"]
-polymarket = ["Crystal Palace FC"]
+polymarket = ["Crystal Palace FC", "Crystal Palace"]
 
 [teams."everton"]
 name = "Everton"
@@ -121,7 +123,7 @@ name = "Everton"
 openfootball = ["Everton FC"]
 fpl = ["Everton"]
 football_data_uk = ["Everton"]
-polymarket = ["Everton FC"]
+polymarket = ["Everton FC", "Everton"]
 
 [teams."fulham"]
 name = "Fulham"
@@ -159,7 +161,7 @@ name = "Leeds United"
 openfootball = ["Leeds United FC"]
 fpl = ["Leeds"]
 football_data_uk = ["Leeds"]
-polymarket = ["Leeds United FC"]
+polymarket = ["Leeds United FC", "Leeds United"]
 
 [teams."leicester-city"]
 name = "Leicester City"
@@ -187,7 +189,7 @@ name = "Manchester City"
 openfootball = ["Manchester City", "Manchester City FC"]
 fpl = ["Man City"]
 football_data_uk = ["Man City"]
-polymarket = ["Manchester City FC"]
+polymarket = ["Manchester City FC", "Manchester City"]
 
 [teams."manchester-united"]
 name = "Manchester United"
@@ -195,7 +197,7 @@ name = "Manchester United"
 openfootball = ["Manchester United", "Manchester United FC"]
 fpl = ["Man Utd"]
 football_data_uk = ["Man United"]
-polymarket = ["Manchester United FC"]
+polymarket = ["Manchester United FC", "Manchester United"]
 
 [teams."middlesbrough"]
 name = "Middlesbrough"
@@ -223,7 +225,7 @@ name = "Nottingham Forest"
 openfootball = ["Nottingham Forest FC"]
 fpl = ["Nott'm Forest"]
 football_data_uk = ["Nott'm Forest"]
-polymarket = ["Nottingham Forest FC"]
+polymarket = ["Nottingham Forest FC", "Nottingham Forest"]
 
 [teams."queens-park-rangers"]
 name = "Queens Park Rangers"
@@ -275,7 +277,7 @@ name = "Tottenham Hotspur"
 openfootball = ["Tottenham Hotspur", "Tottenham Hotspur FC"]
 fpl = ["Spurs"]
 football_data_uk = ["Tottenham"]
-polymarket = ["Tottenham Hotspur FC"]
+polymarket = ["Tottenham Hotspur FC", "Tottenham"]
 
 [teams."watford"]
 name = "Watford"
@@ -294,6 +296,7 @@ name = "West Ham United"
 [teams."west-ham-united".providers]
 openfootball = ["West Ham United", "West Ham United FC"]
 football_data_uk = ["West Ham"]
+polymarket = ["West Ham", "West Ham United FC"]
 
 [teams."wigan-athletic"]
 name = "Wigan Athletic"
@@ -307,3 +310,5 @@ name = "Wolverhampton Wanderers"
 openfootball = ["Wolverhampton Wanderers", "Wolverhampton Wanderers FC"]
 
 football_data_uk = ["Wolves"]
+polymarket = ["Wolves", "Wolverhampton Wanderers FC"]
+

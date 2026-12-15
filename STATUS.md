@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-14 10:47 UTC_
+_Last updated: 2026-12-14 14:56 UTC_
 
 **Now:** Soren is live (Phase 3) and its backend is hardened (D-015). The second free
 results source, football-data.co.uk (D-009), is merged. Backups work. The first run
@@ -33,10 +33,10 @@ capped at $5 a day). D-016 (the market yardstick) and D-021 approved and built.
 - D-023 approved (Polymarket prices, read-only, vs Pinnacle). Collector live since
   21:43 UTC (migration 0006, cron-job.org every 15 minutes); prices about 24 h, 3 h, 1 h
   and 20 minutes before each kickoff.
-- D-024: past Polymarket prices read back for 273 matches so far. First result (as of
-  2026-12-14 10:44 UTC, 272 matches): Polymarket's last price and the bookmaker close are
-  about equally accurate (log loss 1.0516 vs 1.0486, no clear difference); average gap
-  1.2 points per outcome. More matches to come (early 2025-26 names to map).
+- D-024: past Polymarket prices read back for 331 matches. Result (as of 2026-12-14
+  14:55 UTC): Polymarket's last price and the bookmaker close are about equally accurate
+  (log loss 1.0578 vs 1.0549, no clear difference); average gap 1.1 points per outcome.
+  About 198 more matches to read after adding the team names the run listed.
 - D-025 approved: Soren's identity, a clearer briefing, a note before each kick-off and
   a verdict after each match. Built (in review); needs db-migrate (0008).
 - D-021 (paper positions for Dan's own Polymarket decisions) approved; roadmap in
