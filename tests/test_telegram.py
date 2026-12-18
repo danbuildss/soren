@@ -501,3 +501,13 @@ def test_list_lines_show_the_favourite_and_the_surest_and_most_open_matches():
     assert picks == ["<b>Surest:</b> <b>Man City 74%</b> v Burnley",
                      "<b>Most open:</b> Everton v Wolves, no result above 36%"]
     assert look.bar(0.52) == "█████░░░░░"
+
+
+def test_poll_workflow_passes_the_alert_switch():
+    """Pre-match notes and verdicts (D-025) run inside telegram-poll; without the
+    TELEGRAM_ENABLED variable there they were never sent (found 2026-12-18)."""
+    from pathlib import Path
+
+    wf = (Path(__file__).parents[1] / ".github/workflows/telegram-poll.yml").read_text()
+    step = wf[wf.index("- name: Answer messages"):]
+    assert "TELEGRAM_ENABLED: ${{ vars.TELEGRAM_ENABLED }}" in step
