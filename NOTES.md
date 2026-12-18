@@ -5,6 +5,18 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-18 — Session 1, part 29: pre-flight for Matchday 16; alert switch fixed
+
+- Checked at 19:48 UTC, the evening before Matchday 16: all 10 matches (19–21 Dec)
+  have live forecasts; `soren health` HEALTHY at 17:00 UTC; the cron-job.org
+  "soren polymarket" timer runs every 15 minutes since 15:15 UTC 15 Dec and stored the
+  24-hour prices for all 5 Saturday matches (5 linked, none unlinked).
+- **Bug (mine, D-025):** the `telegram-poll` workflow never received the
+  `TELEGRAM_ENABLED` variable, so the pre-match notes and verdicts were never sent
+  (the briefing, in `sync-current`, did get it). Fixed by passing it; a test now checks.
+- Issue #14 (backup on 13 Dec) is still open; the next weekly backup is Sunday 20 Dec.
+- Verified: ruff clean, 195 tests pass.
+
 ## 2026-12-15 — Session 1, part 28: a lighter message layout
 
 - Dan had no layout in mind and asked for a very good one; I designed it (wording and

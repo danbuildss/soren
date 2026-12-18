@@ -123,4 +123,4 @@
 - [x] **(Dan)** Decide D-026 (Soren's soul, one-line take, /week, scorecard): approved
 - [x] Build D-026
 - [x] Restyle the messages (Dan asked me to design it)
-- [ ] **(Dan)** Fix the cron-job.org "soren polymarket" timer
+- [x] **(Dan)** Fix the cron-job.org "soren polymarket" timer (runs since 15 Dec)

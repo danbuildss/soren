@@ -41,6 +41,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_ALLOWED_USER_IDS: ${{ secrets.TELEGRAM_ALLOWED_USER_IDS }}
           BANKR_LLM_KEY: ${{ secrets.BANKR_LLM_KEY }}
+          # D-025: pre-match notes and verdicts use the same switch as the briefing
+          TELEGRAM_ENABLED: ${{ vars.TELEGRAM_ENABLED }}
           SOREN_CHAT_MODEL: ${{ vars.SOREN_CHAT_MODEL }}
           SOREN_AI_DAILY_CAP_USD: ${{ vars.SOREN_AI_DAILY_CAP_USD }}
           TRIGGER: ${{ github.event_name == 'schedule' && 'schedule' || 'manual' }}
