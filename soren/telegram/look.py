@@ -34,7 +34,8 @@ HELP = "\n".join([
     html.escape(IDENTITY), "",
     "<b>Ask me</b>",
     "/today · the next matches",
-    "/match &lt;team&gt; · one team's next match and last result",
+    "/match · pick a match from the list",
+    "/match &lt;team&gt; · e.g. /match Man City, /match Spurs",
     "/week · roundup of the last 7 days",
     "/record · how Soren's calls have gone",
     "/performance · accuracy scores",
@@ -480,6 +481,29 @@ def render_match(d: dict, team: str, tz) -> str:
         L += ["", f"<b>Last result</b> · {fx['kickoff_utc'].astimezone(_tz(tz)):%a %d %b}",
               result_line(fx, by)]
     L += ["", f"<i>{esc(FOOTER)}</i>"]
+    return "\n".join(L)
+
+
+def render_pick(d: dict, tz) -> str:
+    """/match on its own: the next matches as tappable shortcuts (/m1, /m2 ...)."""
+    fixtures = next_matches(d)
+    if not fixtures:
+        return "No forecasts are stored for upcoming matches yet."
+    z = _tz(tz)
+    L = ["<b>SOREN · Pick a match</b>", "Tap one, or type /match &lt;team&gt;.", ""]
+    for i, (fx, _) in enumerate(fixtures, 1):
+        ko = fx["kickoff_utc"].astimezone(z)
+        L.append(f"/m{i}  {esc(fx['home'])} v {esc(fx['away'])}  <i>{ko:%a %H:%M}</i>")
+    return "\n".join(L)
+
+
+def render_pick_one(d: dict, n: int, tz) -> str:
+    fixtures = next_matches(d)
+    if not 1 <= n <= len(fixtures):
+        return "That match is no longer in the list. Send /match to see it again."
+    fx, by = fixtures[n - 1]
+    L = ["<b>SOREN · Match</b>", "", *match_card(fx, by, d, tz, show_date=True, detail=True),
+         "", f"<i>{esc(FOOTER)}</i>"]
     return "\n".join(L)
 
 

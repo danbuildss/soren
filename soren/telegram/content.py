@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from zoneinfo import ZoneInfo
 
 from soren.reports.live import FAMILY_LABEL, ORDER, _by_fixture, _pct
@@ -97,7 +98,33 @@ def render_today(d: dict, tz) -> str:
 
 
 def _norm(s: str) -> str:
-    return re.sub(r"[^a-z0-9 ]", " ", s.lower().replace("-", " ")).strip()
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", s.lower().replace("-", " ")).split())
+
+
+# Fan names that no data provider uses. Every provider alias in config/teams is also
+# accepted ("Man City", "Spurs", "Nott'm Forest", "Wolves"...).
+EXTRA_NICKNAMES = {
+    "man u": "manchester-united", "mufc": "manchester-united",
+    "mcfc": "manchester-city", "forest": "nottingham-forest",
+    "tottenham": "tottenham-hotspur", "wolves": "wolverhampton-wanderers",
+}
+
+
+@lru_cache(maxsize=4)
+def nicknames(competition: str = "en.1") -> dict[str, str]:
+    """Normalised alias -> Soren's team name, from the team registry. Ambiguous aliases
+    (one alias for two clubs) are dropped, so the user is asked instead."""
+    from soren.identity import TeamRegistry
+
+    reg = TeamRegistry.load(competition)
+    seen: dict[str, set[str]] = {}
+    for team in reg.teams.values():
+        for alias in [team.name, *[a for v in team.providers.values() for a in v]]:
+            seen.setdefault(_norm(alias), set()).add(team.name)
+    for alias, tid in EXTRA_NICKNAMES.items():
+        if tid in reg.teams:
+            seen.setdefault(_norm(alias), set()).add(reg.teams[tid].name)
+    return {a: next(iter(n)) for a, n in seen.items() if a and len(n) == 1}
 
 
 def find_teams(d: dict, query: str) -> list[str]:
@@ -111,14 +138,28 @@ def find_teams(d: dict, query: str) -> list[str]:
     exact = [n for n in names if _norm(n) == q]
     if exact:
         return exact
+    nick = _safe_nicknames().get(q)
+    if nick in names:
+        return [nick]
     return sorted(n for n in names if re.search(rf"\b{re.escape(q)}\b", _norm(n)))
+
+
+def _safe_nicknames() -> dict[str, str]:
+    try:
+        return nicknames()
+    except Exception:   # a missing registry must never break the bot's replies
+        return {}
 
 
 def teams_in_text(d: dict, text: str) -> list[str]:
     t = f" {_norm(text)} "
     names = {r["home"] for r in d["upcoming"] + d["recent"]} | \
             {r["away"] for r in d["upcoming"] + d["recent"]}
-    return sorted(n for n in names if f" {_norm(n)} " in t)
+    found = {n for n in names if f" {_norm(n)} " in t}
+    # Nicknames ("man city", "spurs") only when no full name already matched that club.
+    found |= {n for a, n in _safe_nicknames().items()
+              if n in names and len(a) > 3 and f" {a} " in t}
+    return sorted(found)
 
 
 def render_match(d: dict, query: str, tz) -> str:

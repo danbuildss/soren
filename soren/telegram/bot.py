@@ -10,6 +10,7 @@ Safety rules (D-017):
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -99,7 +100,11 @@ def _command(ctx: Context, text: str, user_id: int) -> tuple[str, str]:
     if cmd == "/today":
         return look.render_today(d(), tz), "today"
     if cmd == "/match":
+        if not rest.strip():
+            return look.render_pick(d(), tz), "match"
         return _match(d(), rest, tz), "match"
+    if re.fullmatch(r"/m\d{1,2}", cmd):
+        return look.render_pick_one(d(), int(cmd[2:]), tz), "match"
     if cmd == "/week":
         return look.render_week(d(), tz), "week"
     if cmd == "/record":
@@ -201,7 +206,15 @@ def poll(api: TelegramAPI, ctx: Context, listen_seconds: int = 0,
     deadline = clock() + listen_seconds
     while True:
         remaining = int(deadline - clock())
-        updates = api.get_updates(_offset(ctx.conn), wait=max(0, min(remaining, 50)))
+        try:
+            updates = api.get_updates(_offset(ctx.conn), wait=max(0, min(remaining, 50)))
+        except TelegramError as e:
+            if e.kind != "network":
+                raise
+            # A dropped connection while listening (seen 2026-12-19 07:10) must not lose
+            # the run's summary; unanswered messages are fetched again by the next run.
+            summary["network_error"] = summary.get("network_error", 0) + 1
+            return _with_errors(summary, ctx)
         for u in updates:
             how = handle(api, ctx, u)
             summary["updates"] += 1

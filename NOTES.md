@@ -5,6 +5,19 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-19 — Session 1, part 30: /match made easier
+
+- Dan (morning of Matchday 16): the briefing arrived, but `/match <team>` "is not
+  working". The bot's logs show no message received since 15 Dec 08:30 UTC except in a
+  07:10 UTC run that crashed on a dropped Telegram connection (its summary was lost).
+  Likely causes: `/match` only knew the full club name ("Man City", "Spurs" failed), and
+  `/match` alone (as Telegram's command menu sends it) only replied "Which team?".
+- Fixed: every provider alias in `config/teams` plus a few fan names now finds the club
+  (ambiguous ones like "City" still ask); `/match` alone lists the next matches as
+  tappable `/m1`, `/m2`...; a dropped connection while listening ends the run cleanly
+  with `network_error` in the summary instead of crashing.
+- Verified: ruff clean, tests pass.
+
 ## 2026-12-18 — Session 1, part 29: pre-flight for Matchday 16; alert switch fixed
 
 - Checked at 19:48 UTC, the evening before Matchday 16: all 10 matches (19–21 Dec)
