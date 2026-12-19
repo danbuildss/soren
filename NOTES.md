@@ -5,6 +5,25 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-19 — Session 1, part 32: Dan's league roadmap (idea) and user-needs research
+
+**Dan's idea (not a decision):** once the Premier League works very well, add leagues one
+at a time: La Liga, then Champions League, then Bundesliga, then Ligue 1. Later maybe
+other Polymarket topics beyond football. Football first. Testers not before the end of
+January 2027: Dan uses Soren privately until then.
+
+**Research done** (`research/USER_NEEDS_2026-12-19.md`, for Monday's review): seven web
+searches. Reddit could not be reached; the sources are mostly vendor and tipster sites,
+so their numbers are marked unverified. Findings:
+- The biggest complaint about tipsters is hidden losses. Soren's append-only ledger is
+  its best answer to that.
+- Line-ups and team news move prices most, about 1 hour before kick-off.
+- Polymarket draw markets can be very thin.
+- "Closing line value" is the standard way to measure yourself.
+- free data for La Liga, Bundesliga and Ligue 1 looks easier to find than for the
+  Champions League.
+- Ideas A–G are listed there for Dan to approve or turn down.
+
 ## 2026-12-19 — Session 1, part 31: always-on bot (D-027)
 
 **Asked:** Dan found replies too slow ("I message him, he replies me") and approved D-027
