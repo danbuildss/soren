@@ -1,5 +1,6 @@
 # Private Telegram bot (D-017, D-019): every 10 minutes, answer new messages from
-# allowlisted users, listening for 2 minutes so replies during that window are quick.
+# allowlisted users, listening for 8 of every 10 minutes so replies come within seconds
+# (was 2 minutes until 2026-12-19: messages in the gap waited up to 8 minutes).
 # Free (public repository). Does nothing until the TELEGRAM_BOT_TOKEN secret exists.
 # Logs show counts only: never message text, user ids or tokens.
 name: telegram-poll
@@ -18,7 +19,7 @@ permissions:
 jobs:
   poll:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 12
     env:
       PYTHONUNBUFFERED: "1"
       HAS_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN != '' }}
@@ -46,4 +47,4 @@ jobs:
           SOREN_CHAT_MODEL: ${{ vars.SOREN_CHAT_MODEL }}
           SOREN_AI_DAILY_CAP_USD: ${{ vars.SOREN_AI_DAILY_CAP_USD }}
           TRIGGER: ${{ github.event_name == 'schedule' && 'schedule' || 'manual' }}
-        run: uv run soren telegram poll --listen 120 --trigger "$TRIGGER"
+        run: uv run soren telegram poll --listen 480 --trigger "$TRIGGER"
