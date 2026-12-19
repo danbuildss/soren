@@ -1,0 +1,30 @@
+# Always-on Telegram bot (D-027) on Render's free plan. Render reads this file when you
+# create a "Blueprint" from this repository. Secrets are typed into Render's own form
+# (sync: false): they never live in this file. Read-only for markets: no trading (brief).
+services:
+  - type: web
+    name: soren-bot
+    runtime: python
+    plan: free
+    branch: main
+    autoDeploy: true
+    buildCommand: pip install '.[models]'
+    startCommand: soren telegram serve
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: TELEGRAM_WEBHOOK_SECRET   # Render makes a random one; only Telegram and Render know it
+        generateValue: true
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_ALLOWED_USER_IDS
+        sync: false
+      - key: DATABASE_URL              # the same least-privilege soren_app address as GitHub
+        sync: false
+      - key: BANKR_LLM_KEY
+        sync: false
+      - key: SOREN_AI_DAILY_CAP_USD
+        value: "5"

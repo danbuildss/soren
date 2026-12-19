@@ -380,3 +380,31 @@ of last week in chat, and asked which ideas from two open-source repositories
 - **Not included:** tips, stakes, "value" language, paid services, new data sources.
 - **Message layout:** Dan will send his own layout idea; the restyle follows it.
 
+
+## D-027 — Always-on bot: instant replies from a free Render service
+Status: **Approved by Dan (2026-12-19, in chat):** "All right, let's use render then,
+because it's the first time I'm hearing about them. But if you want us to use render,
+then let's use render." Proposed after Dan said replies were too slow and asked: "I
+message him, he replies me", without waiting for the 10-minute GitHub job. Google Cloud
+Run was considered first; it needs a billing account with a card, so Render (no card)
+was chosen.
+- **How:** a small always-on web service on Render's free plan. Telegram pushes each
+  message to it (a "webhook") and Soren answers within seconds, using exactly the same
+  code, allowlist, commands and $5/day AI cap as before.
+- **Security:** Telegram must send a random secret (made by Render, never in the
+  repository) with every message, or the service refuses it without reading it. Only
+  two addresses exist: the message address and a `/health` page that says "ok". Bodies
+  are size-capped and validated. Logs hold counts and error types only, never text.
+  The service uses the same least-privilege `soren_app` database login as GitHub.
+- **Free-plan limits (Render's own documentation, read 2026-12-19):** 750 free hours a
+  month (enough for one service all month), no card needed; the service sleeps after
+  15 minutes without traffic and takes about a minute to wake; Render says the free plan
+  is not for production. A cron-job.org timer opens `/health` every 10 minutes to keep
+  it awake.
+- **Unchanged:** the GitHub `telegram-poll` job still sends pre-match notes and verdicts
+  every 10 minutes; while the webhook is on, it stops fetching messages (Telegram allows
+  only one reader) and finishes in seconds.
+- **Fallback:** the manual `telegram-webhook` workflow ("delete") hands messages back to
+  the 10-minute job, e.g. if Render is down. Restarting the Render service takes them
+  back.
+- **Not included:** any paid plan, trading, wagering or wallet functions.

@@ -1,0 +1,36 @@
+# Always-on bot (D-027) fallback. Run by hand from the Actions tab:
+#   "info"   says whether the always-on service holds the bot (shows the host only);
+#   "delete" hands messages back to the 10-minute telegram-poll job, e.g. if the
+#            hosting service is down. Restarting the service takes them back.
+name: telegram-webhook
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "info or delete"
+        required: true
+        default: info
+        type: choice
+        options: [info, delete]
+
+concurrency:
+  group: telegram
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  webhook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv venv --allow-existing && uv pip install -e .
+      - env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ACTION: ${{ inputs.action }}
+        run: uv run soren telegram webhook "$ACTION"

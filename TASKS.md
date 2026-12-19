@@ -99,6 +99,9 @@
 - [ ] Scheduled workflows: fixtures, research, publication, results, evaluation
 - [x] Daily briefing (today's matches + yesterday's results)
 - [x] `docs/TELEGRAM.md`
+- [x] Always-on bot on Render: webhook server, blueprint, fallback workflow (D-027)
+- [ ] **(Dan)** Render: create the Blueprint and type in the 4 secrets (D-027)
+- [ ] **(Dan)** cron-job.org: keep-awake timer for the Render `/health` page
 
 ## Phase 6 — End-to-end & private beta
 - [ ] Full matchday dry run (Matchday 16)

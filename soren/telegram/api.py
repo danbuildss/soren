@@ -102,6 +102,19 @@ class TelegramAPI:
         name = result.get("username") if isinstance(result, dict) else None
         return str(name) if name else "unknown"
 
+    # --- webhook mode (D-027): Telegram pushes each message to the always-on service ---
+    def set_webhook(self, url: str, secret: str) -> None:
+        self._call("setWebhook", {"url": url, "secret_token": secret,
+                                  "allowed_updates": ["message"], "max_connections": 5})
+
+    def delete_webhook(self) -> None:
+        self._call("deleteWebhook", {"drop_pending_updates": False})
+
+    def webhook_url(self) -> str:
+        """The URL Telegram pushes to, or '' when the bot is in polling mode."""
+        info = self._call("getWebhookInfo", {})
+        return str(info.get("url") or "") if isinstance(info, dict) else ""
+
     def send_message(self, chat_id: int, text: str) -> None:
         """Send Telegram-HTML text (D-025). Long texts go as several messages, split at
         blank lines so no formatting tag is cut in half."""

@@ -546,6 +546,35 @@ def cmd_telegram_poll(args) -> int:
     return _telegram(args, "telegram_poll", work)
 
 
+def cmd_telegram_serve(args) -> int:
+    from soren.telegram.server import serve
+
+    return serve(get_competition(args.competition).code)
+
+
+def cmd_telegram_webhook(args) -> int:
+    """Fallback for D-027: `delete` hands messages back to the 10-minute polling job."""
+    from soren.telegram.api import TelegramAPI
+    from soren.telegram.settings import bot_settings
+
+    s = bot_settings()
+    if not s.token:
+        print("skipped: TELEGRAM_BOT_TOKEN is not set")
+        return 0
+    api = TelegramAPI(s.token)
+    try:
+        if args.action == "delete":
+            api.delete_webhook()
+            print("webhook removed: the polling job answers messages again")
+        url = api.webhook_url()
+        # Show only the host, never the path or any secret.
+        host = url.split("/")[2] if url.count("/") >= 2 else ""
+        print(f"webhook: {'on, pointing at ' + host if url else 'off (polling mode)'}")
+    finally:
+        api.close()
+    return 0
+
+
 def cmd_telegram_briefing(args) -> int:
     from soren.telegram.bot import send_briefings
     from soren.telegram.settings import bot_settings
@@ -733,6 +762,12 @@ def build_parser() -> argparse.ArgumentParser:
     tb.add_argument("--competition", default="en.1")
     tb.add_argument("--trigger", default="cli")
     tb.set_defaults(fn=cmd_telegram_briefing)
+    ts = tg.add_parser("serve", help="always-on bot: replies within seconds (D-027)")
+    ts.add_argument("--competition", default="en.1")
+    ts.set_defaults(fn=cmd_telegram_serve)
+    tw = tg.add_parser("webhook", help="show or remove the always-on bot's webhook")
+    tw.add_argument("action", choices=["info", "delete"])
+    tw.set_defaults(fn=cmd_telegram_webhook)
 
     st = sub.add_parser("status", help="recent job runs")
     st.add_argument("--limit", type=int, default=20)

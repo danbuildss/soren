@@ -559,3 +559,107 @@ def test_dropped_connection_while_listening_keeps_the_summary(aconn, world):
     ticks = iter([0, 0, 0, 0, 999, 999])
     out = poll(api, ctx_for(aconn), listen_seconds=100, clock=lambda: next(ticks))
     assert out["updates"] == 1 and out["network_error"] == 1 and len(tg.sent) == 1
+
+
+# --- D-027: always-on bot (webhook) -----------------------------------------------------
+
+def _post(port, body: bytes, secret: str | None, path="/telegram"):
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=body, method="POST")
+    if secret is not None:
+        req.add_header("X-Telegram-Bot-Api-Secret-Token", secret)
+    req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+def _server(answer):
+    from soren.telegram.server import BotServer
+    srv = BotServer("s" * 32, answer, host="127.0.0.1", port=0)
+    srv.start()
+    return srv
+
+
+def test_webhook_server_checks_secret_and_validates():
+    import urllib.request
+    got = []
+    srv = _server(lambda u: got.append(u.update_id) or "ok")
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{srv.port}/health", timeout=5) as r:
+            assert r.status == 200 and r.read() == b"ok"
+        upd = {"update_id": 7, "message": {"message_id": 1, "date": 0, "text": "/today",
+                                            "chat": {"id": 5, "type": "private"}}}
+        body = json.dumps(upd).encode()
+        assert _post(srv.port, body, None) == 403
+        assert _post(srv.port, body, "wrong" * 7) == 403
+        assert _post(srv.port, body, "s" * 32, path="/other") == 404
+        assert _post(srv.port, b"not json", "s" * 32) == 400
+        assert _post(srv.port, body, "s" * 32) == 200
+        srv.wait_idle()
+        assert got == [7] and srv.counts["rejected"] == 2
+    finally:
+        srv.stop()
+
+
+def test_webhook_server_survives_errors():
+    def boom(u):
+        raise RuntimeError("private text must not be logged")
+    srv = _server(boom)
+    try:
+        upd = {"update_id": 8, "message": {"message_id": 1, "date": 0, "text": "hi",
+                                            "chat": {"id": 5, "type": "private"}}}
+        assert _post(srv.port, json.dumps(upd).encode(), "s" * 32) == 200
+        srv.wait_idle()
+        assert srv.counts["errors"] == 1
+    finally:
+        srv.stop()
+
+
+def test_webhook_secret_must_be_long():
+    from soren.telegram.server import BotServer
+    with pytest.raises(ValueError):
+        BotServer("short", lambda u: "", host="127.0.0.1", port=0)
+
+
+def test_webhook_update_answered_once(aconn, world):
+    from soren.telegram.api import Update
+    fake = FakeTelegram()
+    api = fake.api()
+    ctx = ctx_for(aconn)
+    from soren.telegram.bot import handle
+    srv = _server(lambda u: handle(api, ctx, u))
+    try:
+        fake.message(OWNER, "/help")
+        body = json.dumps(fake.queue[-1]).encode()
+        assert Update.model_validate(fake.queue[-1]).update_id == fake.next_id
+        assert _post(srv.port, body, "s" * 32) == 200
+        assert _post(srv.port, body, "s" * 32) == 200   # Telegram retry: not answered twice
+        srv.wait_idle()
+        assert len(fake.sent) == 1 and fake.sent[0][0] == OWNER
+    finally:
+        srv.stop()
+
+
+def test_poll_steps_aside_when_webhook_active(aconn, world):
+    def handler(request):
+        if request.url.path.endswith("/getUpdates"):
+            return httpx.Response(409, json={"ok": False, "description":
+                "Conflict: can't use getUpdates method while webhook is active"})
+        return httpx.Response(200, json={"ok": True, "result": {}})
+    api = TelegramAPI(TOKEN, transport=httpx.MockTransport(handler))
+    out = poll(api, ctx_for(aconn), listen_seconds=480)
+    assert out["webhook_active"] == 1 and out["updates"] == 0
+
+
+def test_render_blueprint_keeps_secrets_out():
+    from pathlib import Path
+    text = (Path(__file__).parents[1] / "render.yaml").read_text()
+    assert "soren telegram serve" in text and "plan: free" in text
+    for key in ("TELEGRAM_BOT_TOKEN", "DATABASE_URL", "BANKR_LLM_KEY",
+                "TELEGRAM_ALLOWED_USER_IDS"):
+        line_after = text.split(f"key: {key}", 1)[1].splitlines()[1]
+        assert "sync: false" in line_after
