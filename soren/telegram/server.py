@@ -152,6 +152,13 @@ def serve(competition: str = "en.1") -> int:   # pragma: no cover - wiring, run 
                           lambda: run_health(conn, competition, current_season(), model_ids))
             return handle(api, ctx, u)
 
+    try:   # check the database login before taking messages from the polling job
+        with connect(db, autocommit=True) as conn:
+            conn.execute("select 1")
+    except Exception as e:
+        print(f"database check failed ({type(e).__name__}): check DATABASE_URL; "
+              "webhook not set, the polling job keeps answering", flush=True)
+        return 1
     srv = BotServer(secret, answer, port=int(os.environ.get("PORT", "8080")))
     t = srv.start()
     if public:
