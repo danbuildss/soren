@@ -43,7 +43,16 @@ Render's generated value has characters Telegram does not accept (only A-Z, a-z,
 _ and -). My mistake. Fixed: the header now carries a SHA-256 hash (64 hex characters)
 of the secret.
 
-**Next:** Dan re-deploys on Render, then the keep-awake timer.
+**Third deploy (PR 42) is Live (as of 2026-12-19 10:30 UTC).** Verified:
+- Dan sent `/today` and Soren replied "in seconds".
+- telegram-poll run 50476460346 (10:30 UTC) logged `"webhook_active": 1`, still checked
+  alerts, and took 36 seconds instead of 8 minutes.
+- cron-job.org "soren bot awake" test run: 200 OK, body "ok", served by Render
+  (`x-render-origin-server: BaseHTTP/0.6 Python/3.12.8`).
+- Side effect: two "soren backup" test runs on cron-job.org started two extra backup
+  runs (harmless).
+- My own mistakes on the way: a non-editable install (config/ not found) and Render's
+  secret characters. Also a test race found and fixed before merge.
 
 ## 2026-12-19 — Session 1, part 30: /match made easier
 

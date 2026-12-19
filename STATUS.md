@@ -1,10 +1,11 @@
 # Status
 
-_Last updated: 2026-12-19 09:54 UTC_
+_Last updated: 2026-12-19 10:37 UTC_
 
-**Newest (2026-12-19):** D-027 approved and built: an always-on bot on Render's free
-plan so replies come within seconds. Waiting for Dan to create the Render service; until
-then the 10-minute GitHub job keeps answering.
+**Newest (as of 2026-12-19 10:37 UTC):** D-027 is live. The always-on bot runs on
+Render's free plan, and Dan's `/today` was answered in seconds. cron-job.org keeps it
+awake every 10 minutes. The GitHub telegram-poll job now only sends pre-match notes and
+verdicts. Fallback: the `telegram-webhook` workflow ("delete").
 
 **Now:** Soren is live (Phase 3) and its backend is hardened (D-015). The second free
 results source, football-data.co.uk (D-009), is merged. Backups work. The first run
