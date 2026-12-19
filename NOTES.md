@@ -37,6 +37,12 @@ install, as on GitHub. Also added: the service checks the database login at star
 stops (without taking messages from the polling job) if it fails, so trying an old
 password is safe.
 
+**Second deploy (10:20 UTC):** the database check passed (Dan's soren_app password was
+right). Telegram then refused the webhook: "secret token contains illegal characters".
+Render's generated value has characters Telegram does not accept (only A-Z, a-z, 0-9,
+_ and -). My mistake. Fixed: the header now carries a SHA-256 hash (64 hex characters)
+of the secret.
+
 **Next:** Dan re-deploys on Render, then the keep-awake timer.
 
 ## 2026-12-19 — Session 1, part 30: /match made easier

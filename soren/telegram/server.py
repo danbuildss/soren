@@ -15,10 +15,12 @@ Soren replies within seconds, instead of the 10-minute GitHub polling job.
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import os
 import queue
+import re
 import threading
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -30,6 +32,16 @@ from soren.telegram.api import TelegramAPI, Update
 MAX_BODY = 1_000_000          # Telegram updates are a few KB
 SECRET_HEADER = "X-Telegram-Bot-Api-Secret-Token"
 PATH = "/telegram"
+
+
+def webhook_token(secret: str) -> str:
+    """Telegram accepts only A-Z, a-z, 0-9, _ and - in the secret header, but Render's
+    generated values contain other characters (seen 2026-12-19: "illegal characters").
+    The header carries a fixed hash of the secret instead: 64 hex characters."""
+    return hashlib.sha256(secret.encode()).hexdigest()
+
+
+TOKEN_OK = re.compile(r"[A-Za-z0-9_-]{1,256}")
 
 
 class BotServer:
@@ -159,10 +171,14 @@ def serve(competition: str = "en.1") -> int:   # pragma: no cover - wiring, run 
         print(f"database check failed ({type(e).__name__}): check DATABASE_URL; "
               "webhook not set, the polling job keeps answering", flush=True)
         return 1
-    srv = BotServer(secret, answer, port=int(os.environ.get("PORT", "8080")))
+    if len(secret) < 16:
+        print("TELEGRAM_WEBHOOK_SECRET must be at least 16 characters", flush=True)
+        return 1
+    token = webhook_token(secret)
+    srv = BotServer(token, answer, port=int(os.environ.get("PORT", "8080")))
     t = srv.start()
     if public:
-        api.set_webhook(f"{public}{PATH}", secret)
+        api.set_webhook(f"{public}{PATH}", token)
         print(f"webhook set for @{api.username()} (always-on mode, D-027)", flush=True)
     else:
         print("no public URL: webhook not set (polling mode continues)", flush=True)
