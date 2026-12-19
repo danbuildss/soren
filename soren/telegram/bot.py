@@ -209,6 +209,11 @@ def poll(api: TelegramAPI, ctx: Context, listen_seconds: int = 0,
         try:
             updates = api.get_updates(_offset(ctx.conn), wait=max(0, min(remaining, 50)))
         except TelegramError as e:
+            if e.kind == "api" and "409" in str(e):
+                # D-027: the always-on service holds a webhook, so it answers messages
+                # and this run only sends alerts. Telegram refuses getUpdates (409) then.
+                summary["webhook_active"] = 1
+                return _with_errors(summary, ctx)
             if e.kind != "network":
                 raise
             # A dropped connection while listening (seen 2026-12-19 07:10) must not lose

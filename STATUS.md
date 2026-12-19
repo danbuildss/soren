@@ -1,6 +1,10 @@
 # Status
 
-_Last updated: 2026-12-14 14:56 UTC_
+_Last updated: 2026-12-19 09:54 UTC_
+
+**Newest (2026-12-19):** D-027 approved and built: an always-on bot on Render's free
+plan so replies come within seconds. Waiting for Dan to create the Render service; until
+then the 10-minute GitHub job keeps answering.
 
 **Now:** Soren is live (Phase 3) and its backend is hardened (D-015). The second free
 results source, football-data.co.uk (D-009), is merged. Backups work. The first run
