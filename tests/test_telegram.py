@@ -511,3 +511,51 @@ def test_poll_workflow_passes_the_alert_switch():
     wf = (Path(__file__).parents[1] / ".github/workflows/telegram-poll.yml").read_text()
     step = wf[wf.index("- name: Answer messages"):]
     assert "TELEGRAM_ENABLED: ${{ vars.TELEGRAM_ENABLED }}" in step
+
+
+# ------------------------------------------------------------------ /match made easier (2026-12-19)
+
+
+def test_nicknames_from_the_team_registry_find_the_club():
+    from soren.telegram import content
+
+    d = {"upcoming": [{"home": "Manchester City", "away": "Hull City"},
+                      {"home": "Liverpool", "away": "Tottenham Hotspur"},
+                      {"home": "Arsenal", "away": "Manchester United"}], "recent": []}
+    assert content.find_teams(d, "Man City") == ["Manchester City"]
+    assert content.find_teams(d, "spurs") == ["Tottenham Hotspur"]
+    assert content.find_teams(d, "Man Utd") == ["Manchester United"]
+    assert content.find_teams(d, "city") == ["Hull City", "Manchester City"]   # asks
+    assert content.teams_in_text(d, "how do spurs look?") == ["Tottenham Hotspur"]
+
+
+@pytest.mark.db
+def test_match_alone_lists_matches_and_shortcut_opens_one(aconn, world):
+    tg = FakeTelegram()
+    tg.message(OWNER, "/match")
+    tg.message(OWNER, "/m1")
+    tg.message(OWNER, "/m99")
+    poll(tg.api(), ctx_for(aconn))
+    pick, one, missing = (t for _, t in tg.sent)
+    assert "Pick a match" in pick and "/m1  Team-A v Team-B" in pick and "/m2" in pick
+    assert "Team-A v Team-B" in one and "<pre>" in one
+    assert "no longer in the list" in missing
+
+
+@pytest.mark.db
+def test_dropped_connection_while_listening_keeps_the_summary(aconn, world):
+    tg = FakeTelegram()
+    tg.message(OWNER, "/today")
+    calls = {"n": 0}
+
+    def flaky(request):
+        if request.url.path.endswith("/getUpdates"):
+            calls["n"] += 1
+            if calls["n"] == 2:
+                raise httpx.RemoteProtocolError("server disconnected")
+        return tg.handler(request)
+
+    api = TelegramAPI(TOKEN, transport=httpx.MockTransport(flaky))
+    ticks = iter([0, 0, 0, 0, 999, 999])
+    out = poll(api, ctx_for(aconn), listen_seconds=100, clock=lambda: next(ticks))
+    assert out["updates"] == 1 and out["network_error"] == 1 and len(tg.sent) == 1
