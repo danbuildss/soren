@@ -659,6 +659,8 @@ def test_render_blueprint_keeps_secrets_out():
     from pathlib import Path
     text = (Path(__file__).parents[1] / "render.yaml").read_text()
     assert "soren telegram serve" in text and "plan: free" in text
+    # config/ is read from the repository folder, so the install must be editable
+    assert "pip install -e " in text
     for key in ("TELEGRAM_BOT_TOKEN", "DATABASE_URL", "BANKR_LLM_KEY",
                 "TELEGRAM_ALLOWED_USER_IDS"):
         line_after = text.split(f"key: {key}", 1)[1].splitlines()[1]

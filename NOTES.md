@@ -30,7 +30,14 @@ with Render (quote in DECISIONS.md).
 account). Render's free service sleeps after 15 idle minutes; keep-awake via
 cron-job.org.
 
-**Next:** Dan creates the Render Blueprint, then the keep-awake timer.
+**First Render deploy failed (my mistake):** `render.yaml` installed Soren as a normal
+package, so it looked for `config/` inside the Python libraries folder ("missing
+.../site-packages/config/competitions.toml", reproduced locally). Fixed: editable
+install, as on GitHub. Also added: the service checks the database login at start and
+stops (without taking messages from the polling job) if it fails, so trying an old
+password is safe.
+
+**Next:** Dan re-deploys on Render, then the keep-awake timer.
 
 ## 2026-12-19 — Session 1, part 30: /match made easier
 

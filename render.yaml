@@ -8,7 +8,8 @@ services:
     plan: free
     branch: main
     autoDeploy: true
-    buildCommand: pip install '.[models]'
+    # Editable install, as on GitHub: Soren reads config/ from the repository folder.
+    buildCommand: pip install -e '.[models]'
     startCommand: soren telegram serve
     healthCheckPath: /health
     envVars:
