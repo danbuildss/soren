@@ -17,6 +17,7 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
   tappable `/m1`, `/m2`...; a dropped connection while listening ends the run cleanly
   with `network_error` in the summary instead of crashing.
 - Verified: ruff clean, tests pass.
+- Dan: replies are slow. The poll run listened only 2 of every 10 minutes; now 8 (`--listen 480`, job timeout 12 minutes; runs never overlap, concurrency group `telegram`).
 
 ## 2026-12-18 — Session 1, part 29: pre-flight for Matchday 16; alert switch fixed
 
