@@ -665,3 +665,10 @@ def test_render_blueprint_keeps_secrets_out():
                 "TELEGRAM_ALLOWED_USER_IDS"):
         line_after = text.split(f"key: {key}", 1)[1].splitlines()[1]
         assert "sync: false" in line_after
+
+
+def test_webhook_token_is_telegram_safe():
+    from soren.telegram.server import TOKEN_OK, webhook_token
+    t = webhook_token("a+b/c=d" * 6)   # Render-style value with characters Telegram refuses
+    assert TOKEN_OK.fullmatch(t) and len(t) == 64
+    assert t == webhook_token("a+b/c=d" * 6) != webhook_token("other-secret-value-123")
