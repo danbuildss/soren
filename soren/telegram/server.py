@@ -130,8 +130,8 @@ class BotServer:
                 except (ValueError, ValidationError):
                     return self._reply(400)
                 server.counts["received"] += 1
+                server._queue.put(u)   # queued before "200 OK", so nothing is dropped
                 self._reply(200)
-                server._queue.put(u)
 
         return Handler
 
