@@ -249,13 +249,16 @@ def facts_text(d: dict, checks, tz, now: datetime, limit_upcoming: int = 20,
     z = _tz(tz)
     L = [f"Now: {now.astimezone(z):%A %d %B %Y %H:%M} UK time.",
          "Competition: English Premier League. Models: Baseline (league frequencies), Elo, "
-         "Dixon-Coles. Statistics only; no news, injuries, line-ups or odds.", "",
+         "Dixon-Coles. The models use statistics only, not news, injuries, line-ups or "
+         "odds. Team news (from FPL, third-party text) and rest days are listed for "
+         "information and are not in the models' numbers.", "",
          "UPCOMING MATCHES (kickoff UK time; chances of home win / draw / away win):"]
     up = _by_fixture(d["upcoming"])[:limit_upcoming]
     if not up:
         L.append("none stored")
     for fx, by in up:
         L += _fixture_block(fx, by, z)
+        L += ["  " + look.plain(x) for x in look.context_lines(fx, d)]
     L += ["", "RECENT RESULTS (newest first; chance each model gave to the actual result):"]
     rec = _by_fixture(d["recent"])[:limit_recent]
     if not rec:

@@ -408,3 +408,41 @@ def source_disagreements(conn: psycopg.Connection, competition: str, season: str
            group by f.id
            having count(distinct (l.home_goals, l.away_goals)) > 1
            order by f.kickoff_date""", (competition, season)).fetchall()
+
+
+def store_availability(conn: psycopg.Connection, players: list[dict], season_id: int,
+                       registry, provider: str = "fpl") -> dict:
+    """Append a row per player whose status, chance, news or minutes changed (D-029).
+    ``team_games`` is the team's finished league matches in the season, so 'regular
+    starter' can be judged later from the stored row alone."""
+    games = {r["team"]: r["n"] for r in conn.execute(
+        """select v.t as team, count(*) as n from soren.fixtures f,
+                  lateral (values (f.home_team_id), (f.away_team_id)) v(t)
+           where f.season_id=%s and f.status='finished' group by v.t""", (season_id,))}
+    latest = {r["player_key"]: r for r in conn.execute(
+        """select distinct on (player_key) player_key, team_id, status, chance_next, news,
+                  minutes
+           from soren.player_availability where season_id=%s
+           order by player_key, observed_at desc, id desc""", (season_id,))}
+    added = skipped = 0
+    for p in players:
+        try:
+            team_id = registry.resolve(provider, p["team"])
+        except Exception:
+            skipped += 1
+            continue
+        old = latest.get(p["player_key"])
+        if old and (old["team_id"], old["status"], old["chance_next"], old["news"],
+                    old["minutes"]) == (team_id, p["status"], p["chance_next"], p["news"],
+                                        p["minutes"]):
+            continue
+        conn.execute(
+            """insert into soren.player_availability (season_id, team_id, provider,
+                   player_key, player_name, status, chance_next, news, news_added, minutes,
+                   team_games)
+               values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            (season_id, team_id, provider, p["player_key"], p["player_name"], p["status"],
+             p["chance_next"], p["news"], p["news_added"], p["minutes"],
+             min(games.get(team_id, 0), 60)))
+        added += 1
+    return {"players": len(players), "changed": added, "skipped": skipped}

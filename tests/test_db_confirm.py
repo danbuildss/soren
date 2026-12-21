@@ -89,6 +89,11 @@ def test_late_confirmation_shows_in_live_report(conn, comp, registry):
                  "(%s,'league-frequency','0.1.0')", (mv,))
     fid = conn.execute("select id from soren.fixtures where home_team_id='arsenal' "
                        "and away_team_id='everton'").fetchone()["id"]   # 19 Dec, scheduled
+    # The fixture's real date (19 Dec 2026) is now in the past, and the ledger refuses a
+    # live forecast after kickoff, so move it ahead while the forecast is stored. The next
+    # FPL sync puts the real date back.
+    conn.execute("update soren.fixtures set kickoff_utc = now() + interval '1 day' "
+                 "where id=%s", (fid,))
     conn.execute("insert into soren.forecasts (fixture_id,model_version_id,kind,"
                  "training_cutoff,p_home,p_draw,p_away) values (%s,%s,'live',now(),"
                  "0.5,0.3,0.2)", (fid, mv))
