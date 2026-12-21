@@ -44,10 +44,18 @@ def ingest_current(conn: psycopg.Connection, client: ProviderClient, comp: Compe
         postponed = repo.mark_postponed(conn, comp.code, sid, [
             (i.original["home"], i.original["away"]) for i in parsed.issues
             if i.code == "no_kickoff_time" and i.original])
+    # Team news (D-029): information only, never a model input. A bad player list must
+    # not stop the fixture sync, so it is stored separately and its failure only logged.
+    try:
+        players = fpl.parse_availability(boot_resp.json(), teams)
+        with conn.transaction():
+            avail = repo.store_availability(conn, players, sid, registry)
+    except Exception as e:   # noqa: BLE001 - logged by type, the sync goes on
+        avail = {"error": type(e).__name__}
     check = repo.cross_check_results(conn, comp.code, season, fpl.PROVIDER, "openfootball")
     summary.update({
         "season": season, "snapshot_id": snap, "changes": dict(changes),
-        "halftime_restored": restored, "marked_postponed": postponed,
+        "halftime_restored": restored, "availability": avail, "marked_postponed": postponed,
         "parsed": season_summary(parsed), "cross_check": check,
         "synced_at": datetime.now(UTC).isoformat(),
     })
@@ -56,6 +64,10 @@ def ingest_current(conn: psycopg.Connection, client: ProviderClient, comp: Compe
     for i in parsed.issues:
         if i.code == "results_missing":
             log(f"waiting for FPL to finalise: {i.detail}")
+    if "error" in avail:
+        log(f"team news not stored: {avail['error']}")
+    else:
+        log(f"team news: {avail['players']} players, {avail['changed']} changed")
     if postponed:
         log(f"marked {postponed} fixtures postponed (no kickoff time in FPL)")
     if restored:

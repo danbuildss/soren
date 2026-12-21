@@ -198,3 +198,51 @@ def parse_fixtures(teams: list[dict], fixtures, *, competition: str, season: str
               f"{as_of.isoformat()} without a final result: {examples}"[:2000])
     return ParsedSeason(competition=competition, season=season, provider=PROVIDER,
                         source_name="Fantasy Premier League", matches=records, issues=issues)
+
+
+# ----------------------------------------------------------------------------- team news
+
+STATUSES = {"a", "d", "i", "s", "u", "n"}   # available, doubtful, injured, suspended,
+                                             # unavailable (left/loan), not eligible
+
+
+def _clean_text(v, limit: int) -> str:
+    """FPL news is free text written by a third party: untrusted. Keep printable
+    characters only, collapse spaces, cap the length."""
+    if not isinstance(v, str):
+        return ""
+    s = "".join(ch if ch.isprintable() else " " for ch in v)
+    return " ".join(s.split())[:limit]
+
+
+def parse_availability(boot: dict, teams: list[dict]) -> list[dict]:
+    """Players' availability from /bootstrap-static/ ``elements``. Pure: no I/O.
+    Malformed players are skipped (counted by the caller), never guessed."""
+    if not isinstance(boot, dict) or not isinstance(boot.get("elements"), list):
+        raise DataValidationError("fpl /bootstrap-static/: no elements list")
+    names = {t["id"]: t["name"] for t in teams}
+    out = []
+    for e in boot["elements"]:
+        if not isinstance(e, dict):
+            continue
+        pid, team, status = e.get("id"), e.get("team"), e.get("status")
+        minutes = e.get("minutes")
+        name = _clean_text(e.get("web_name"), 60)
+        chance = e.get("chance_of_playing_next_round")
+        if (not _is_int(pid) or not 0 < pid < 10_000_000 or team not in names
+                or status not in STATUSES or not _is_int(minutes)
+                or not 0 <= minutes <= 10_000 or not name):
+            continue
+        if chance is not None and not (_is_int(chance) and 0 <= chance <= 100):
+            chance = None
+        added = None
+        if isinstance(e.get("news_added"), str):
+            try:
+                added = _utc(e["news_added"])
+            except ValueError:
+                added = None
+        out.append({"player_key": str(pid), "player_name": name, "team": names[team],
+                    "status": status, "chance_next": chance,
+                    "news": _clean_text(e.get("news"), 200), "news_added": added,
+                    "minutes": minutes})
+    return out

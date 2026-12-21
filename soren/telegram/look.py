@@ -229,7 +229,53 @@ def match_card(fx: dict, by: dict, d: dict, tz, *, show_date: bool = False,
         o = _others(by, fam)
         if o:
             L.append(f"<i>{o}</i>")
+        L += context_lines(fx, d)
     return L
+
+
+STATUS_WORD = {"i": "out", "s": "suspended", "d": "doubtful"}
+
+
+def _player(r: dict) -> str:
+    """'Saka (out: Hamstring injury)', 'Rice (doubtful, 50%)'. News text is untrusted."""
+    word = STATUS_WORD.get(r["status"], "doubtful")
+    if r["status"] == "d" and r.get("chance_next") is not None:
+        word = f"doubtful, {r['chance_next']}%"
+    why = (r.get("news") or "").split(" - ")[0].strip()[:40]
+    if why and r["status"] != "d":
+        word = f"{word}: {why}"
+    return f"{esc(r['player_name'])} ({esc(word)})"
+
+
+def team_news(fx: dict, d: dict, per_team: int = 4) -> list[str]:
+    """Regular players listed as out, suspended or doubtful by FPL (D-029)."""
+    tn = d.get("team_news") or {}
+    if "home_team_id" not in fx:
+        return []
+    L = []
+    for side in ("home", "away"):
+        rows = tn.get(fx[f"{side}_team_id"], [])
+        if rows:
+            names = ", ".join(_player(r) for r in rows[:per_team])
+            more = f" +{len(rows) - per_team} more" if len(rows) > per_team else ""
+            L.append(f"{esc(fx[side])}: {names}{more}")
+    if not L:
+        return ["<b>Team news</b> (FPL): no regular starter listed as out or doubtful."]
+    return ["<b>Team news</b> (FPL, not in my numbers):", *L]
+
+
+def rest_line(fx: dict) -> str | None:
+    """Days since each team's last league match (D-029). Cups and Europe not counted."""
+    if fx.get("home_last") is None or fx.get("away_last") is None:
+        return None
+    days = [(fx["kickoff_utc"] - fx[f"{s}_last"]).days for s in ("home", "away")]
+    return (f"Rest: {esc(fx['home'])} {days[0]} days · {esc(fx['away'])} {days[1]} days "
+            "<i>(league games only; cups and Europe not counted)</i>")
+
+
+def context_lines(fx: dict, d: dict) -> list[str]:
+    r = rest_line(fx)
+    return [*([r] if r else []), *team_news(fx, d)]
 
 
 def _fav_line(fx: dict, fav: str, v: float) -> str:
@@ -305,6 +351,16 @@ def record_line(d: dict, tz) -> str | None:
     since = f"{first.astimezone(_tz(tz)):%d %b}"
     return (f"<b>Record:</b> my favourite won {right} of {total} "
             f"({right / total:.0%}) since {since}")
+
+
+def kept_line(d: dict, tz) -> str | None:
+    """D-029: every call counts. The ledger refuses edits and deletions (migration 0002)."""
+    _, total, first = record(d)
+    if not total:
+        return None
+    return (f"All {total} calls since {first.astimezone(_tz(tz)):%d %b} are counted, "
+            "misses included. Each forecast is saved before kick-off, and the database "
+            "refuses any edit or deletion, so nothing can be hidden afterwards.")
 
 
 def _scored(d: dict) -> list[tuple[dict, dict, dict, bool]]:
@@ -514,6 +570,7 @@ def render_record(d: dict, tz, limit: int = 10) -> str:
                 "result is confirmed.")
     s = streak_line(d)
     L = ["<b>SOREN · My record</b>", "", rec, *([s] if s else []), "",
+         f"<i>{kept_line(d, tz)}</i>", "",
          "<i>A call is right when the result I rated most likely happened. Draws are "
          "rarely the favourite, so no forecaster gets most matches right.</i>", "",
          f"<b>Last {limit}</b>"]
@@ -524,8 +581,8 @@ def render_record(d: dict, tz, limit: int = 10) -> str:
 
 def render_prematch(fx: dict, by: dict, d: dict, tz, minutes: int) -> str:
     L = [f"<b>Kick-off in about {minutes} minutes</b>", "",
-         *match_card(fx, by, d, tz),
-         "", "Line-ups and team news are not in my numbers: check them first.",
+         *match_card(fx, by, d, tz), *context_lines(fx, d),
+         "", "Line-ups and team news are not in my numbers: check the line-ups first.",
          f"<i>{esc(FOOTER)}</i>"]
     return "\n".join(L)
 

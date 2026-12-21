@@ -5,6 +5,39 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-21 — Session 1, part 33: Matchday 16 so far; team news, rest days, record
+
+**Matchday 16, interim (live report generated 2026-12-21 10:36 UTC):**
+- 9 of 10 matches played; Chelsea v Aston Villa is on 21 Dec at 20:00.
+- Average chance given to what happened over those 9: Elo 48%, Dixon-Coles 45%,
+  baseline 38%.
+- Best calls: Brighton 4-0 Ipswich (74%), Arsenal 3-2 Man Utd (70%). Misses: Brentford
+  1-4 Newcastle (Newcastle 26%), Bournemouth 1-1 Coventry (draw 17%).
+- All pre-match notes and verdicts were sent and delivered.
+- The always-on bot stayed up all weekend. Issue 14 closed 19 Dec; the Sunday backup
+  passed.
+- The comparison with Polymarket and the bookmakers waits for football-data.co.uk's
+  weekly update and tonight's match.
+- My mistake: the review had been booked for "Monday 22 Dec", but the 22nd is a Tuesday.
+
+**Dan's decisions:** D-029 approved (team news, rest days, "every call counts"). D-028
+(paper positions) approved as an idea; the exact rule is written and waits for his yes.
+
+**Built (D-029):**
+- Migration 0009 `player_availability`: append-only, insert-only grants, backed up.
+- `fpl.parse_availability` validates and cleans the untrusted news text.
+- `repo.store_availability` stores changes only. It runs inside each FPL sync, and a
+  failure there is logged without stopping the sync.
+- `gather` adds `team_news` (regular players, at least 45% of the team's league minutes,
+  status d/i/s) and each team's last league match within 30 days.
+- Cards with detail and pre-match notes show rest days and team news. `/record` states
+  that every call counts. The AI's facts include both, marked as information only.
+
+**Found and fixed:** `test_late_confirmation_shows_in_live_report` used a real fixture
+date (19 Dec 2026) that is now in the past, so the ledger refused its live forecast. It
+would have turned CI red on main from 19 Dec. Fixed by moving the kickoff ahead while
+the forecast is stored.
+
 ## 2026-12-19 — Session 1, part 32: Dan's league roadmap (idea) and user-needs research
 
 **Dan's idea (not a decision):** once the Premier League works very well, add leagues one

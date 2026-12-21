@@ -95,6 +95,10 @@ service** (`https://llm.bankr.bot`) when the `BANKR_LLM_KEY` secret is set.
   "how did last week go?" is answered.
   - Telegram only lets a bot message someone who has messaged it first, so send `/start`
     once.
+- **Team news, rest days, record (D-029):** `/match` cards and pre-match notes show
+  regular players listed by FPL as out, suspended or doubtful (information only, not in
+  the numbers) and days since each team's last league match (cups and Europe not
+  counted). `/record` states that every call counts and none can be deleted.
 - **Health:** once the bot has run, `soren health` fails if it has not polled successfully
   for 3 hours.
 

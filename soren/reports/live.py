@@ -15,10 +15,24 @@ def _pct(x) -> str:
     return "—" if x is None else f"{x * 100:.0f}%"
 
 
+REGULAR_SHARE = 0.45   # "regular": played at least 45% of the team's league minutes
+
+
 def gather(conn, competition: str, now: datetime | None = None) -> dict:
     now = now or conn.execute("select now() as t").fetchone()["t"]
     upcoming = conn.execute(
         """select f.id, f.kickoff_utc, th.name as home, ta.name as away, mv.family,
+                  f.home_team_id, f.away_team_id, f.season_id,
+                  (select max(p.kickoff_utc) from soren.fixtures p
+                    where p.competition_code=f.competition_code and p.status='finished'
+                      and f.home_team_id in (p.home_team_id, p.away_team_id)
+                      and p.kickoff_utc < f.kickoff_utc
+                      and p.kickoff_utc > f.kickoff_utc - interval '30 days') as home_last,
+                  (select max(p.kickoff_utc) from soren.fixtures p
+                    where p.competition_code=f.competition_code and p.status='finished'
+                      and f.away_team_id in (p.home_team_id, p.away_team_id)
+                      and p.kickoff_utc < f.kickoff_utc
+                      and p.kickoff_utc > f.kickoff_utc - interval '30 days') as away_last,
                   fc.model_version_id, fc.revision, fc.generated_at, fc.abstained,
                   fc.abstain_reason, fc.p_home, fc.p_draw, fc.p_away, fc.markets
            from soren.fixtures f
@@ -99,8 +113,29 @@ def gather(conn, competition: str, now: datetime | None = None) -> dict:
         e["seen_at"] = min(e["seen_at"], r["seen_at"])
     polymarket = {k: v for k, v in polymarket.items()
                   if all(o in v for o in ("home", "draw", "away"))}
+    # Team news (D-029): regular players (at least REGULAR_SHARE of their team's league
+    # minutes) whose latest FPL status is doubtful, injured or suspended. Information
+    # only; the news text is third-party and untrusted (escaped wherever shown).
+    team_ids = {t for r in upcoming for t in (r["home_team_id"], r["away_team_id"])}
+    seasons = {r["season_id"] for r in upcoming}
+    news: dict[str, list[dict]] = {}
+    if team_ids:
+        rows = conn.execute(
+            """with latest as (
+                 select distinct on (season_id, player_key) *
+                 from soren.player_availability where season_id = any(%s)
+                 order by season_id, player_key, observed_at desc, id desc)
+               select team_id, player_name, status, chance_next, news, minutes, team_games
+               from latest
+               where team_id = any(%s) and status in ('d', 'i', 's')
+                 and team_games > 0 and minutes >= %s * team_games * 90
+               order by team_id, minutes desc""",
+            (list(seasons), list(team_ids), REGULAR_SHARE)).fetchall()
+        for r in rows:
+            news.setdefault(r["team_id"], []).append(r)
     return {"now": now, "upcoming": upcoming, "score": score, "sources": sources,
-            "recent": recent, "synced": synced, "polymarket": polymarket}
+            "recent": recent, "synced": synced, "polymarket": polymarket,
+            "team_news": news}
 
 
 def _by_fixture(rows) -> list[tuple[dict, dict]]:

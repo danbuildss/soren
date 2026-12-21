@@ -408,3 +408,41 @@ was chosen.
   the 10-minute job, e.g. if Render is down. Restarting the Render service takes them
   back.
 - **Not included:** any paid plan, trading, wagering or wallet functions.
+
+## D-028 — Paper positions: "if I had placed this on Polymarket" (rule for approval)
+Status: **Proposed (2026-12-21). Not approved yet; nothing built.** Dan approved the idea
+on 2026-12-21 ("go with injury news, paper positions, none-deleted record and rest days,
+all of them"). The exact rule below needs his yes before anything is built.
+- **Paper only.** No money, no wallet, no orders. Soren never connects to a Polymarket
+  account. Positions are rows in Soren's database, append-only like the forecast ledger.
+- **Who opens a position:** Dan, with a bot command before kick-off, e.g.
+  `/paper Arsenal win 10` (outcome and a paper stake in dollars, at most 100). Soren
+  does not open positions itself (no tips).
+- **Entry price:** the latest stored Polymarket best ask for that outcome when the
+  command arrives; if none is stored or it is older than 30 minutes, the position is
+  refused (nothing is made up).
+- **Closing price:** the stored price about 20 minutes before kick-off (the `close`
+  window).
+- **Scoring after the match:** profit or loss at $1 per winning share, minus Polymarket's
+  published fee if one was stored for that market; plus "beat the close by X points",
+  i.e. entry price compared with the closing price.
+- **Shown in:** `/paper` (open positions) and `/papers` (results, totals since the start,
+  every position counted, none deleted).
+- **Not included:** real orders, automatic positions, "value" language, stakes advice.
+
+## D-029 — Team news, rest days and "every call counts" in the bot
+Status: **Approved by Dan (2026-12-21, in chat):** "go with injury news, paper positions,
+none-deleted record and rest days, all of them" (paper positions: see D-028). Chosen
+from the Monday ideas and the research in `research/USER_NEEDS_2026-12-19.md`.
+- **Team news (FPL, free):** each data run stores every player's FPL status (doubtful,
+  injured, suspended), chance of playing, short news text and minutes, as a new row only
+  when something changes (append-only, migration 0009). Match cards and pre-match notes
+  list *regular* players (at least 45% of their team's league minutes) who are out,
+  suspended or doubtful. This is **information only: not in Soren's numbers.** The news
+  text is third-party: it is cleaned, capped at 200 characters and escaped wherever shown.
+- **Rest days:** days since each team's last league match, on match cards and pre-match
+  notes, with "cups and Europe not counted" because Soren only has league fixtures.
+- **Every call counts:** `/record` says that all calls since the start are counted,
+  misses included, and that the database refuses edits and deletions.
+- **Not included:** using injuries in the models (that would need its own decision and a
+  backtest), line-ups (no free source).

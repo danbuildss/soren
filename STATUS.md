@@ -1,8 +1,14 @@
 # Status
 
-_Last updated: 2026-12-19 10:37 UTC_
+_Last updated: 2026-12-21 10:53 UTC_
 
-**Newest (as of 2026-12-19 10:37 UTC):** D-027 is live. The always-on bot runs on
+**Newest (as of 2026-12-21):**
+- D-029 is built (team news from FPL, rest days, "every call counts"). It needs the
+  `db-migrate` workflow run once after merging (migration 0009).
+- D-028 (paper positions) is written and waits for Dan's yes.
+- Matchday 16: 9 of 10 played. The interim numbers are in NOTES part 33.
+
+**Earlier (as of 2026-12-19 10:37 UTC):** D-027 is live. The always-on bot runs on
 Render's free plan, and Dan's `/today` was answered in seconds. cron-job.org keeps it
 awake every 10 minutes. The GitHub telegram-poll job now only sends pre-match notes and
 verdicts. Fallback: the `telegram-webhook` workflow ("delete").
