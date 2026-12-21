@@ -119,7 +119,11 @@ def gather(conn, competition: str, now: datetime | None = None) -> dict:
     team_ids = {t for r in upcoming for t in (r["home_team_id"], r["away_team_id"])}
     seasons = {r["season_id"] for r in upcoming}
     news: dict[str, list[dict]] = {}
-    if team_ids:
+    # Until migration 0009 has run (db-migrate after merging), the table does not exist:
+    # show no team news rather than break every reply.
+    ready = conn.execute(
+        "select to_regclass('soren.player_availability') is not null as ok").fetchone()["ok"]
+    if team_ids and ready:
         rows = conn.execute(
             """with latest as (
                  select distinct on (season_id, player_key) *

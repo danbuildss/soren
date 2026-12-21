@@ -122,3 +122,14 @@ def test_record_says_every_call_counts(aconn, world):
     d = gather(aconn, "en.1")
     text = look.render_record(d, "Europe/London")
     assert "are counted, misses included" in text and "refuses any edit or deletion" in text
+
+
+def test_gather_works_before_migration_0009(aconn, world):
+    w = world
+    w.fixture(w.teams[0], w.teams[1], w.now + timedelta(days=1))
+    live(aconn)
+    aconn.execute("alter table soren.player_availability rename to pa_hidden")
+    try:
+        assert gather(aconn, "en.1")["team_news"] == {}
+    finally:
+        aconn.execute("alter table soren.pa_hidden rename to player_availability")
