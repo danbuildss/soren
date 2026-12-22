@@ -410,9 +410,15 @@ was chosen.
 - **Not included:** any paid plan, trading, wagering or wallet functions.
 
 ## D-028 — Paper positions: "if I had placed this on Polymarket" (rule for approval)
-Status: **Proposed (2026-12-21). Not approved yet; nothing built.** Dan approved the idea
-on 2026-12-21 ("go with injury news, paper positions, none-deleted record and rest days,
-all of them"). The exact rule below needs his yes before anything is built.
+Status: **Approved by Dan (2026-12-22, in chat): "Approve paper rule"**, for the rule
+exactly as written below. He approved the idea on 2026-12-21 ("go with injury news, paper
+positions, none-deleted record and rest days, all of them").
+Built note: Soren's stored Polymarket prices exist only at the 24 h / 3 h / 1 h / close
+windows, so a stored price under 30 minutes old is rare. The entry price is therefore read
+once from Polymarket's public order book when `/paper` arrives, stored with its snapshot,
+and then used. If that read fails, a stored price is used only if it is under 30 minutes
+old; otherwise the position is refused. At most 20 positions per 24 hours. Results are
+worked out when shown, so no row is ever changed (migration 0010).
 - **Paper only.** No money, no wallet, no orders. Soren never connects to a Polymarket
   account. Positions are rows in Soren's database, append-only like the forecast ledger.
 - **Who opens a position:** Dan, with a bot command before kick-off, e.g.

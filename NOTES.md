@@ -5,6 +5,21 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-22 — Session 1, part 35: paper positions built (D-028)
+
+- Dan approved the rule as written ("Approve paper rule").
+- `/paper <team> win|draw <dollars>` opens one; `/paper` lists open ones; `/papers`
+  shows every result.
+- Migration 0010 `soren.paper_positions` is append-only and refuses rows opened after
+  kick-off. Results are worked out when shown.
+- Entry price: a fresh read of the public order book, because stored quotes exist only
+  at the window times. Fallback: a stored price under 30 minutes old, else refused.
+- A thin order book is flagged: "a real order this size would probably have paid more".
+- Fee: shares x rate x p(1-p)^exponent, from the market's stored `feeSchedule`.
+- Three-way comparison after PR 46 (run 51057049296): over 10 matches, log loss Soren
+  0.910, Polymarket 0.856, bookmaker average 0.859. Over all 17 live matches, Soren
+  0.905 vs bookmaker 0.935 (Hull 2-0 Spurs: Soren 51% Hull, bookmaker 21%).
+
 ## 2026-12-22 — Session 1, part 34: Matchday 16 complete; three-way report
 
 - Chelsea 0-2 Aston Villa (21 Dec) was resolved and its verdict sent at 02:10 UTC on

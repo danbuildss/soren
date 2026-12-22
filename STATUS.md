@@ -1,8 +1,16 @@
 # Status
 
-_Last updated: 2026-12-21 10:53 UTC_
+_Last updated: 2026-12-22 13:30 UTC_
 
-**Newest (as of 2026-12-21):**
+**Newest (as of 2026-12-22):**
+- D-028 (paper positions) was approved and built: `/paper`, `/papers` and migration 0010.
+  It needs the `db-migrate` workflow run once after merging.
+- Matchday 16 is complete, and all 10 results are confirmed by two sources. Three-way
+  comparison (market-compare run 51057049296, 2026-12-22 ~12:30 UTC), over the 10 matches
+  with all three prices: log loss Soren 0.910, Polymarket 0.856, bookmaker average closing
+  0.859. The 2026-27 football-data.co.uk file has no Pinnacle prices.
+
+**Earlier (as of 2026-12-21):**
 - D-029 is built (team news from FPL, rest days, "every call counts"). It needs the
   `db-migrate` workflow run once after merging (migration 0009).
 - D-028 (paper positions) is written and waits for Dan's yes.

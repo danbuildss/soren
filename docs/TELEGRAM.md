@@ -23,6 +23,9 @@ and can never change a forecast, a result or a score.
 | `/match <team>` | Accepts nicknames from the team list ("Man City", "Spurs", "Wolves"). That team's full card: one-line take, chance bars, expected goals and goal markets, Polymarket price, the other models; and the last result |
 | `/week` | Roundup of the last 7 days: how often Soren's favourite won, best call, worst miss, Polymarket's favourites on the same matches, the current run (D-026) |
 | `/record` | How often Soren's favourite has won in live matches, the current run and the last 10 calls (D-025, D-026) |
+| `/paper <team> win <dollars>` | Opens a **paper** position (D-028), e.g. `/paper Arsenal win 10`, or `/paper Arsenal draw 5` for a draw in Arsenal's next match. $1 to $100. Entry price: Polymarket's best ask, read when the command arrives (or a stored price under 30 minutes old); otherwise refused. Paper only: no money, no account, nothing placed |
+| `/paper` | Open paper positions |
+| `/papers` | Every paper position: won or lost, profit or loss at $1 a winning share minus Polymarket's published fee, and whether the entry beat the closing price (about 20 minutes before kick-off). Nothing can be edited or deleted |
 | `/performance` | Accuracy of the live forecasts so far (RPS, Brier, log loss) |
 | `/status` | The health check, in plain words |
 | `/sources` | Where the data comes from, and how many results two sources confirm |
