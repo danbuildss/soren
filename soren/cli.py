@@ -308,6 +308,22 @@ def cmd_report_polymarket(args) -> int:
     return 0
 
 
+def cmd_report_live_markets(args) -> int:
+    from soren.db.connection import connect
+    from soren.evaluation.live_three_way import load, render
+
+    comp = get_competition(args.competition)
+    since = date.fromisoformat(args.since) if args.since else None
+    with connect(get_settings().require_db()) as conn:
+        md = render(load(conn, comp.code, since), comp.code, datetime.now(UTC))
+    out = Path(args.out or ROOT / "reports" / f"live_markets_{comp.code}.md")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(md)
+    print(md)
+    print(f"written to {out}")
+    return 0
+
+
 def cmd_providers_check(args) -> int:
     from soren.providers import api_football, football_data
     from soren.providers import openfootball as of
@@ -681,6 +697,12 @@ def build_parser() -> argparse.ArgumentParser:
     rp.add_argument("--competition", default="en.1")
     rp.add_argument("--out")
     rp.set_defaults(fn=cmd_report_polymarket)
+    lm = rep.add_parser("live-markets",
+                        help="live calls: Soren vs Polymarket vs bookmaker, per match")
+    lm.add_argument("--competition", default="en.1")
+    lm.add_argument("--since", help="first match date, YYYY-MM-DD")
+    lm.add_argument("--out")
+    lm.set_defaults(fn=cmd_report_live_markets)
     c = rep.add_parser("coverage", help="write the dataset coverage report")
     c.add_argument("--competition", default="en.1")
     c.add_argument("--out")
