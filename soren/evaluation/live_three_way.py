@@ -5,7 +5,9 @@ happened:
   * Soren: the headline model's last live forecast before kick-off;
   * Polymarket: the stored price nearest kick-off (window ``close``, else ``t1h``,
     else ``t3h``), the three outcome prices rescaled to add up to 1;
-  * Bookmaker: Pinnacle closing odds with the margin removed (football-data.co.uk).
+  * Bookmaker: Pinnacle closing odds with the margin removed (football-data.co.uk); when
+    the file has no Pinnacle prices (the 2026-27 file had none as of 2026-12-22), the
+    average closing odds across bookmakers, margin removed.
 Log loss is compared only over matches that have all three, so the comparison is fair.
 Measurement only; nothing here is advice.
 """
@@ -57,8 +59,10 @@ def load(conn, competition: str, since: date | None = None) -> list[dict]:
             pm.setdefault(r["fixture_id"], {}).setdefault(r["window_name"], {})[
                 r["outcome"]] = float(r["price"])
     book = {r["fixture_id"]: r for r in conn.execute(
-        """select fixture_id, p_home, p_draw, p_away from soren.market_odds
-           where fixture_id = any(%s) and source='pinnacle_closing'""", (ids,))}
+        """select distinct on (fixture_id) fixture_id, source, p_home, p_draw, p_away
+           from soren.market_odds
+           where fixture_id = any(%s) and source in ('pinnacle_closing', 'average_closing')
+           order by fixture_id, (source = 'pinnacle_closing') desc""", (ids,))}
     out = []
     for r in rows:
         fid, o = r["id"], r["outcome"]
@@ -72,7 +76,8 @@ def load(conn, competition: str, since: date | None = None) -> list[dict]:
                 p = prices[o] / sum(prices[k] for k in OUTCOMES)
                 break
         b = float(book[fid][f"p_{o}"]) if fid in book else None
-        out.append({**r, "soren": s, "soren_model": fam, "polymarket": p, "bookmaker": b})
+        out.append({**r, "soren": s, "soren_model": fam, "polymarket": p, "bookmaker": b,
+                    "book_source": book[fid]["source"] if fid in book else None})
     return out
 
 
@@ -84,7 +89,8 @@ def render(rows: list[dict], competition: str, as_of) -> str:
     L = [f"# Live calls: Soren vs Polymarket vs bookmaker — {competition}", "",
          f"_As of {as_of:%Y-%m-%d %H:%M} UTC. Chance each gave to what actually happened. "
          "Polymarket: last stored price before kick-off, rescaled to add up to 100%. "
-         "Bookmaker: Pinnacle closing odds, margin removed. Measurement only._", ""]
+         "Bookmaker: Pinnacle closing odds, else the average closing odds across "
+         "bookmakers, margin removed. Measurement only._", ""]
     if not rows:
         return "\n".join([*L, "No resolved live calls yet."])
     full = [r for r in rows if None not in (r["soren"], r["polymarket"], r["bookmaker"])]
@@ -97,8 +103,10 @@ def render(rows: list[dict], competition: str, as_of) -> str:
                                                              "bookmaker")]
             fmt = (lambda v: f"{v:.4f}") if f is _ll else (lambda v: f"{v:.0%}")
             L.append(f"| {name} | {' | '.join(fmt(v) for v in vals)} |")
+        srcs = sorted({r["book_source"] for r in full})
         L += ["", f"Over {n} matches with all three prices "
-                  f"(of {len(rows)} resolved live calls). Small samples swing a lot."]
+                  f"(of {len(rows)} resolved live calls). Bookmaker prices used: "
+                  f"{', '.join(srcs)}. Small samples swing a lot."]
     else:
         L.append("| (no match has all three prices yet) | | | |")
     L += ["", "| Date | Match | Score | Result | Soren | Polymarket | Bookmaker |",

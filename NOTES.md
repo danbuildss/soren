@@ -18,6 +18,11 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
   Polymarket (last stored price, rescaled to 100%) and Pinnacle closing gave to the
   result. Log loss is compared only over matches with all three. It runs in the
   `market-compare` workflow after the bookmaker odds load.
+- First run (market-compare 51035087211, 2026-12-22 10:33 UTC): 17 resolved live calls,
+  10 with a Polymarket price, 0 with a bookmaker price. The 2026-27 football-data.co.uk
+  file had no Pinnacle columns: only market-average odds were stored ("40 prices stored
+  {'average_closing': 20, 'average_pre': 20}"). The report now falls back to the
+  average closing odds and says which it used.
 
 ## 2026-12-21 — Session 1, part 33: Matchday 16 so far; team news, rest days, record
 

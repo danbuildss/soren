@@ -49,8 +49,26 @@ def test_three_way_report(aconn, world):
     assert ra["polymarket"] == pytest.approx(0.55 / 1.05)
     assert ra["bookmaker"] == pytest.approx(0.54) and ra["soren"] is not None
     assert rb["polymarket"] is None and rb["bookmaker"] is None
+    assert ra["book_source"] == "pinnacle_closing"
     md = render(rows, "en.1", datetime(2026, 12, 22, 9, tzinfo=UTC))
     assert "Over 1 matches with all three prices (of 2 resolved live calls)" in md
-    assert "| 52% | 54% |" in md
+    assert "| 52% | 54% |" in md and "Bookmaker prices used: pinnacle_closing" in md
     assert render([], "en.1", datetime(2026, 12, 22, tzinfo=UTC)).endswith(
         "No resolved live calls yet.")
+
+
+def test_average_closing_used_when_no_pinnacle(aconn, world):
+    w, c = world, aconn
+    a = w.fixture(w.teams[0], w.teams[1], w.now + timedelta(hours=2))
+    live(c)
+    _market(c, w, a, {"home": 0.5, "draw": 0.25, "away": 0.25})
+    c.execute("insert into soren.market_odds (fixture_id,provider,source,timing,odds_home,"
+              "odds_draw,odds_away,margin,method,p_home,p_draw,p_away,snapshot_id) values "
+              "(%s,'football_data_uk','average_closing','closing',1.9,3.6,4.2,0.05,'shin',"
+              "0.5,0.27,0.23,%s)", (a, w.snapshot))
+    c.execute("update soren.fixtures set kickoff_utc=%s where id=%s",
+              (w.now - timedelta(hours=3), a))
+    w.finish(a, 1, 0)
+    resolve(c, "en.1")
+    r = next(r for r in load(c, "en.1") if r["id"] == a)
+    assert r["bookmaker"] == pytest.approx(0.5) and r["book_source"] == "average_closing"
