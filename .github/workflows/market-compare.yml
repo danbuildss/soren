@@ -32,9 +32,14 @@ jobs:
       - name: Soren vs the market report
         if: ${{ !cancelled() }}
         run: uv run soren report market --competition en.1
+      - name: Live calls vs Polymarket vs bookmaker
+        if: ${{ !cancelled() }}
+        run: uv run soren report live-markets --competition en.1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: market-report
-          path: reports/market_en.1.md
+          path: |
+            reports/market_en.1.md
+            reports/live_markets_en.1.md
           if-no-files-found: ignore

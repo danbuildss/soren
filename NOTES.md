@@ -5,6 +5,20 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-22 — Session 1, part 34: Matchday 16 complete; three-way report
+
+- Chelsea 0-2 Aston Villa (21 Dec) was resolved and its verdict sent at 02:10 UTC on
+  22 Dec. Pre-match note sent at 18:50 UTC.
+- Matchday 16 is complete.
+- football-data.co.uk updated: 160 results, all agree with FPL. The live report shows
+  17 of 17 scored results confirmed by two sources (sync 2026-12-22 08:00 UTC).
+- Team news running: "686 players, 0 changed" on that sync (the first store was 686
+  rows at 11:00 UTC on 21 Dec).
+- New `soren report live-markets`: for each resolved live call, the chance Soren,
+  Polymarket (last stored price, rescaled to 100%) and Pinnacle closing gave to the
+  result. Log loss is compared only over matches with all three. It runs in the
+  `market-compare` workflow after the bookmaker odds load.
+
 ## 2026-12-21 — Session 1, part 33: Matchday 16 so far; team news, rest days, record
 
 **Matchday 16, interim (live report generated 2026-12-21 10:36 UTC):**
