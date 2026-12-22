@@ -38,6 +38,8 @@ HELP = "\n".join([
     "/match &lt;team&gt; · e.g. /match Man City, /match Spurs",
     "/week · roundup of the last 7 days",
     "/record · how Soren's calls have gone",
+    "/paper &lt;team&gt; win &lt;$&gt; · a paper position, e.g. /paper Arsenal win 10",
+    "/paper · open paper positions · /papers · all results",
     "/performance · accuracy scores",
     "/status · is everything running",
     "/sources · where the data comes from", "",

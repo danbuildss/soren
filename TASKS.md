@@ -103,9 +103,10 @@
 - [x] **(Dan)** Render: create the Blueprint and type in the 4 secrets (D-027)
 - [x] **(Dan)** cron-job.org: keep-awake timer for the Render `/health` page
 - [x] Team news from FPL, rest days, "every call counts" on /record (D-029)
-- [ ] **(Dan)** Approve or change the paper-positions rule (D-028), then build it
-- [ ] Matchday 16 review: Soren vs Polymarket vs bookmakers (after the weekly
-      football-data.co.uk update)
+- [x] **(Dan)** Approve the paper-positions rule (D-028), 2026-12-22
+- [x] Paper positions: /paper, /papers, migration 0010 (D-028)
+- [ ] **(Dan)** After merging: run `db-migrate` once (migration 0010)
+- [x] Matchday 16 review: Soren vs Polymarket vs bookmakers (`soren report live-markets`)
 
 ## Phase 6 — End-to-end & private beta
 - [ ] Full matchday dry run (Matchday 16)

@@ -5,6 +5,7 @@ Safety rules (D-017):
   single "this bot is private" reply (once per chat, ever) and nothing more.
 * Each update is recorded before it is handled, so a repeated poll cannot answer twice.
 * The bot only reads from Soren's database; it can never change forecasts or results.
+  Its one data write is a paper position Dan opens with /paper (D-028, append-only).
 * Message text is never stored or printed; run logs show counts only.
 """
 
@@ -14,13 +15,13 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import httpx
 from psycopg.types.json import Jsonb
 
 from soren.reports.live import gather
-from soren.telegram import content, look
+from soren.telegram import content, look, paper
 from soren.telegram.api import TelegramAPI, TelegramError, Update
 from soren.telegram.chat import answer
 from soren.telegram.look import esc
@@ -39,6 +40,7 @@ class Context:
     competition: str
     health: Callable[[], list]         # returns health checks (called only when needed)
     llm_transport: httpx.BaseTransport | None = None
+    fetch_book: Callable | None = None     # Polymarket order book read (tests inject one)
     send_errors: list[str] = field(default_factory=list)   # Telegram's reasons, no text
     _data: dict | None = field(default=None, repr=False)
 
@@ -109,6 +111,10 @@ def _command(ctx: Context, text: str, user_id: int) -> tuple[str, str]:
         return look.render_week(d(), tz), "week"
     if cmd == "/record":
         return look.render_record(d(), tz), "record"
+    if cmd == "/paper":
+        return _paper(ctx, rest, user_id), "paper"
+    if cmd == "/papers":
+        return paper.render_all(ctx.conn, user_id, tz), "papers"
     if cmd == "/performance":
         return esc(content.render_performance(d())), "performance"
     if cmd == "/status":
@@ -128,6 +134,25 @@ def _match(d: dict, query: str, tz) -> str:
     if len(teams) > 1:
         return esc("Which one? " + ", ".join(teams))
     return look.render_match(d, teams[0], tz)
+
+
+def _paper(ctx: Context, rest: str, user_id: int) -> str:
+    """/paper alone lists open positions; /paper <team> win|draw <dollars> opens one."""
+    tz = ctx.settings.timezone
+    if not rest.strip():
+        return paper.render_open(ctx.conn, user_id, tz)
+    parsed = paper.parse(rest)
+    if isinstance(parsed, str):
+        return parsed
+    query, side, stake = parsed
+    teams = content.find_teams(ctx.data(), query)
+    if not teams:
+        return esc(f"I don't know a team called \"{query.strip()[:40]}\". Try its full name.")
+    if len(teams) > 1:
+        return esc("Which one? " + ", ".join(teams))
+    return paper.open_position(ctx.conn, user_id, teams[0], side, stake,
+                               ctx.fetch_book or paper.default_fetch_book,
+                               datetime.now(UTC))
 
 
 def _fallback(ctx: Context, text: str) -> str:
