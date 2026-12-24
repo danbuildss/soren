@@ -5,6 +5,44 @@ Every session adds an entry. Decisions themselves live in `DECISIONS.md`.
 
 ---
 
+## 2026-12-24 — Session 1, part 36: idea — strategy templates (not a decision)
+
+Recorded at Dan's request. **An idea only, for after the private period (end of January
+2027).** Nothing is approved or built. A real proposal would be a new D-xxx entry.
+
+- **Source:** a thread on X that Dan shared (tomu, @david_tomu, 24 Dec 2026, with a reply
+  from @Ni… asking "how do you measure proven?"). The thread is third-party opinion, not
+  a Soren finding.
+- **The thread's claims:**
+  - Retail users can't design strategies, so don't start them on an empty chat box.
+  - Offer proven templates built by users and the team, and let creators take a fee.
+  - "Proven" means live results over time, not backtests: win rate, drawdown, open rules,
+    and the option to fork and customise.
+  - It names Senpi's discovery tab as an example.
+- **The screenshot Dan shared** (from Senpi, per the thread; numbers as shown on
+  2026-12-24 and not verified by Soren):
+  - 2,639 simulations from 2,438 setups; median ROE −0.73%; 37% positive.
+  - The featured strategy showed +74.28% ROE and −28.49% drawdown after about 9 days.
+  - The lesson: with thousands of runs, the top few are mostly luck. The useful part of
+    that chart is that it shows the median and the losing runs, not only the winners.
+- **How it could fit Soren later (paper only):**
+  - A list of ready-made rules, e.g. "back Soren's favourite above 60%" or "back when
+    Soren is 5+ points above Polymarket".
+  - Each rule opens paper positions by itself (D-028 table), with a permanent record:
+    picks, win rate, profit or loss, worst drop, and beat-the-close.
+  - Users can copy a rule and change its numbers.
+- **How results would be shown honestly:**
+  - "Too early to tell" until about 100 to 200 picks.
+  - Beating the closing price is the main early skill signal.
+  - The typical result is shown next to the best ones.
+  - Every rule ever tried stays visible, losers included.
+- **Out of scope unless Dan deliberately changes the original brief:**
+  - Real orders, wallets and automatic trading.
+  - Creator fees: payments and payouts, legal advice first, and a risk of records being
+    gamed for fees.
+- **Evidence so far** (NOTES part 35): the markets were slightly more accurate than Soren
+  on Matchday 16, so a "back Soren against the market" template has no proven edge yet.
+
 ## 2026-12-22 — Session 1, part 35: paper positions built (D-028)
 
 - Dan approved the rule as written ("Approve paper rule").

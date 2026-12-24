@@ -96,6 +96,7 @@
 - [ ] **(Dan)** Optional: repository variable `TELEGRAM_ENABLED` = 1 for briefings
 - [ ] Check the first real AI reply and the logged cost against Bankr's credit page
 - [ ] Later: /report /history
+- [ ] Idea (after Jan 2027): paper strategy templates with honest live records (NOTES part 36)
 - [ ] Scheduled workflows: fixtures, research, publication, results, evaluation
 - [x] Daily briefing (today's matches + yesterday's results)
 - [x] `docs/TELEGRAM.md`
